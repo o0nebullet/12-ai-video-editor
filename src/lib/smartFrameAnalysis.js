@@ -1,4 +1,5 @@
 import { YOLOS_TINY_MODEL_REVISION } from "../config/models.js";
+import { detectSmartFrameFaces } from "./smartFrameFace.js";
 import { analyzeVisualSubject, captureVisualFrame } from "./vision.js";
 import { normalizeVisualPlaybackRate } from "./visualEffects.js";
 
@@ -186,7 +187,68 @@ async function detectAnchor(blob, targetBox, signal, onProgress) {
   } : null;
 }
 
-async function analyzeImage(segment, signal, onProgress) {
+function boxOf(subject) {
+  const box = subject?.box;
+  if (!box) return null;
+  return {
+    xMin: Number(box.xMin ?? box.xmin),
+    yMin: Number(box.yMin ?? box.ymin),
+    xMax: Number(box.xMax ?? box.xmax),
+    yMax: Number(box.yMax ?? box.ymax),
+  };
+}
+
+function faceInsideBox(face, box) {
+  if (!face?.box || !box) return false;
+  const centerX = (face.box.xMin + face.box.xMax) / 2;
+  const centerY = (face.box.yMin + face.box.yMax) / 2;
+  return centerX >= box.xMin - 0.05 && centerX <= box.xMax + 0.05
+    && centerY >= box.yMin - 0.2 && centerY <= box.yMax;
+}
+
+// Merge the YOLOS subject with MediaPipe faces. A detected face wins: the
+// primary (largest, most central) face anchors framing, and when the
+// subject detector missed the person entirely a body box is estimated
+// from the face so head-safe framing still applies.
+function mergePersonDetection(subject, faces) {
+  const faceList = Array.isArray(faces) ? faces : [];
+  const subjectBox = boxOf(subject);
+  const primaryFace = faceList.find((face) => faceInsideBox(face, subjectBox)) || faceList[0] || null;
+  if (subject?.box && String(subject.label || "").toLowerCase() === "person") {
+    return {
+      subject: { ...subject, face: primaryFace?.box || subject.face || null },
+      faceCount: faceList.length,
+      personDetected: true,
+    };
+  }
+  if (primaryFace?.box) {
+    const face = primaryFace.box;
+    const faceWidth = face.xMax - face.xMin;
+    const faceHeight = face.yMax - face.yMin;
+    const centerX = (face.xMin + face.xMax) / 2;
+    const bodyWidth = Math.min(1, faceWidth * 2.6);
+    const body = {
+      xMin: Math.max(0, centerX - bodyWidth / 2),
+      xMax: Math.min(1, centerX + bodyWidth / 2),
+      yMin: face.yMin,
+      yMax: Math.min(1, face.yMax + faceHeight * 3.2),
+    };
+    return {
+      subject: {
+        ...(subject || {}),
+        label: "person",
+        score: Math.max(Number(subject?.score) || 0, 0.8),
+        box: body,
+        face,
+      },
+      faceCount: faceList.length,
+      personDetected: true,
+    };
+  }
+  return { subject: subject || null, faceCount: 0, personDetected: false };
+}
+
+async function analyzeImage(segment, signal, onProgress, personDetection = true) {
   onProgress?.({ stage: "setup", progress: 2, phase: "Đang chuẩn bị mô hình nhận diện chủ thể" });
   const source = segment?.blob || segment?.src;
   const blob = await captureVisualFrame({ src: source, type: "image", maxDimension: 1024, signal });
@@ -195,22 +257,62 @@ async function analyzeImage(segment, signal, onProgress) {
     width: Math.max(1, Number(segment?.width) || bitmap?.width || 1),
     height: Math.max(1, Number(segment?.height) || bitmap?.height || 1),
   };
+  if (!personDetection) {
+    bitmap?.close?.();
+    onProgress?.({ stage: "analysis", progress: 100, phase: "Nhận diện nhân vật đang tắt, căn khung theo tâm ảnh" });
+    return {
+      sourceSize,
+      modelRevision: YOLOS_TINY_MODEL_REVISION,
+      runtimeBackend: "unknown",
+      detection: { faceCount: 0, personDetected: false, fallback: "center", personDetection: false },
+      samples: [{ time: 0, subject: null, source: "detector", state: "lost" }],
+    };
+  }
   const subject = await detectAnchor(blob, null, signal, ({ progress, phase }) => {
     onProgress?.({ stage: "setup", progress, phase });
+  }).catch(() => null);
+  throwIfAborted(signal);
+  onProgress?.({ stage: "analysis", progress: 92, phase: "Đang nhận diện khuôn mặt trong trình duyệt" });
+  let faces = bitmap ? await detectSmartFrameFaces(bitmap) : [];
+  if (!faces.length) {
+    const nativeBitmap = typeof createImageBitmap === "function" ? await createImageBitmap(blob).catch(() => null) : null;
+    const nativeFace = nativeBitmap
+      ? await detectNativeFace(nativeBitmap, nativeBitmap.width, nativeBitmap.height, subject?.box)
+      : null;
+    nativeBitmap?.close?.();
+    if (nativeFace) faces = [{ box: nativeFace, score: 1 }];
+  }
+  const merged = mergePersonDetection(subject, faces);
+  const fallback = merged.subject?.box ? "" : "center";
+  onProgress?.({
+    stage: "analysis",
+    progress: 100,
+    phase: fallback
+      ? "Không nhận diện được nhân vật, quay về căn khung theo tâm ảnh"
+      : merged.faceCount
+        ? `Đã nhận diện ${merged.faceCount} khuôn mặt, căn khung giữ đầu trong vùng an toàn`
+        : "Đã nhận diện chủ thể, căn khung theo chủ thể chính",
   });
-  if (!subject?.box) throw new Error("Không nhận diện được chủ thể để bố cục");
-  const face = await detectNativeFace(bitmap, bitmap?.width, bitmap?.height, subject.box);
-  bitmap?.close?.();
-  onProgress?.({ stage: "analysis", progress: 100, phase: "Đã tạo quỹ đạo bố cục cho ảnh hiện tại" });
   return {
     sourceSize,
     modelRevision: YOLOS_TINY_MODEL_REVISION,
-    runtimeBackend: subject.runtimeBackend || "unknown",
-    samples: [{ time: 0, subject: { ...subject, face }, source: "detector", state: "tracked" }],
+    runtimeBackend: merged.subject?.runtimeBackend || subject?.runtimeBackend || "unknown",
+    detection: {
+      faceCount: merged.faceCount,
+      personDetected: merged.personDetected,
+      fallback,
+      personDetection: true,
+    },
+    samples: [{
+      time: 0,
+      subject: merged.subject?.box ? merged.subject : null,
+      source: "detector",
+      state: merged.subject?.box ? "tracked" : "lost",
+    }],
   };
 }
 
-async function analyzeVideo(segment, signal, onProgress, onSample) {
+async function analyzeVideo(segment, signal, onProgress, onSample, personDetection = true) {
   const requestedSource = segment?.blob || segment?.src;
   if (!requestedSource) throw new Error("Đoạn hiện tại thiếu nguồn video");
   const objectUrl = requestedSource instanceof Blob ? URL.createObjectURL(requestedSource) : "";
@@ -223,6 +325,17 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
     await seekVideo(video, Math.max(0, Number(segment.sourceStart) || 0), signal);
     const sourceSize = { width: video.videoWidth, height: video.videoHeight };
     if (!sourceSize.width || !sourceSize.height) throw new Error("Kích thước video không hợp lệ");
+    if (!personDetection) {
+      const start = Math.max(0, Number(segment.sourceStart) || 0);
+      onProgress?.({ stage: "analysis", progress: 100, phase: "Nhận diện nhân vật đang tắt, căn khung theo tâm video" });
+      return {
+        samples: [{ time: start, subject: null, source: "detector", state: "lost" }],
+        sourceSize,
+        modelRevision: YOLOS_TINY_MODEL_REVISION,
+        runtimeBackend: "unknown",
+        detection: { faceCount: 0, personDetected: false, fallback: "center", personDetection: false },
+      };
+    }
     const maxDimension = 360;
     const scale = Math.min(1, maxDimension / Math.max(sourceSize.width, sourceSize.height));
     const width = Math.max(8, Math.round(sourceSize.width * scale));
@@ -244,6 +357,8 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
     ));
     const anchorEvery = Math.max(2, Math.round(fps * 2.5));
     const samples = [];
+    let maxFaceCount = 0;
+    let personDetected = false;
     let trackedSubject = null;
     let flowInitialized = false;
     let lastAnchorIndex = -anchorEvery;
@@ -278,12 +393,18 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
             phase: setup ? phase : `Nhận diện thưa ${Math.floor(index / anchorEvery) + 1} · ${phase}`,
           });
         });
-        if (detected?.box) {
-          const face = String(detected.label || "").toLowerCase() === "person"
-            ? await detectNativeFace(canvas, width, height, detected.box)
-            : null;
-          trackedSubject = { ...detected, face };
+        const faceBitmap = typeof createImageBitmap === "function"
+          ? await createImageBitmap(canvas).catch(() => null)
+          : null;
+        let faces = faceBitmap ? await detectSmartFrameFaces(faceBitmap) : [];
+        if (!faces.length && detected?.box) {
+          const nativeFace = await detectNativeFace(canvas, width, height, detected.box);
+          if (nativeFace) faces = [{ box: nativeFace, score: 1 }];
         }
+        const merged = mergePersonDetection(detected, faces);
+        maxFaceCount = Math.max(maxFaceCount, merged.faceCount);
+        personDetected = personDetected || merged.personDetected;
+        if (merged.subject?.box) trackedSubject = merged.subject;
         else if (sceneCut) trackedSubject = null;
         source = "detector";
       }
@@ -309,12 +430,16 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
           : `Mất chủ thể ${index + 1}/${times.length}`,
       });
     }
-    if (!samples.some((sample) => sample.subject?.box)) throw new Error("Không nhận diện được chủ thể ổn định");
+    const fallback = samples.some((sample) => sample.subject?.box) ? "" : "center";
+    if (fallback) {
+      onProgress?.({ stage: "analysis", progress: 100, phase: "Không nhận diện được nhân vật, quay về căn khung theo tâm video" });
+    }
     return {
       samples,
       sourceSize,
       modelRevision: YOLOS_TINY_MODEL_REVISION,
       runtimeBackend: samples.find((sample) => sample.subject?.runtimeBackend)?.subject.runtimeBackend || "unknown",
+      detection: { faceCount: maxFaceCount, personDetected, fallback, personDetection: true },
     };
   } finally {
     video.pause();
@@ -324,10 +449,10 @@ async function analyzeVideo(segment, signal, onProgress, onSample) {
   }
 }
 
-export async function analyzeSmartFrameClip({ segment, signal, onProgress, onSample }) {
+export async function analyzeSmartFrameClip({ segment, signal, onProgress, onSample, personDetection = true }) {
   if (!segment?.src && !segment?.blob) throw new Error("Hãy chọn đoạn ảnh hoặc video hiện tại trước");
-  if (segment.type === "video") return analyzeVideo(segment, signal, onProgress, onSample);
-  return analyzeImage(segment, signal, onProgress);
+  if (segment.type === "video") return analyzeVideo(segment, signal, onProgress, onSample, personDetection);
+  return analyzeImage(segment, signal, onProgress, personDetection);
 }
 
 export function disposeSmartFrameAnalysis() {
