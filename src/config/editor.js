@@ -212,6 +212,27 @@ export const VOICES = [
     avatarUrl: "/assets/voice-avatars/vi_VN-mms-medium.webp",
     sampleUrl: "/assets/voice-samples/vi_VN-mms-medium.mp3",
   },
+  // VieNeu-TTS v3 Turbo (Apache-2.0): chay tren may chu local cua AD,
+  // ban web goi http://localhost:8000 khi AD mo chay-server.bat o o D.
+  ...[
+    ["vieneu-minh-quan", "Minh Quân", "Giọng Bắc · Nam"],
+    ["vieneu-truc-ly", "Trúc Ly", "Giọng Bắc · Nữ"],
+    ["vieneu-pham-tuyen", "Phạm Tuyên", "Giọng Bắc · Nam"],
+    ["vieneu-ngoc-tran", "Ngọc Trân", "Giọng Trung · Nữ"],
+    ["vieneu-thuc-doan", "Thục Đoan", "Giọng Nam · Nữ"],
+    ["vieneu-minh-triet", "Minh Triết", "Giọng Nam · Nam"],
+  ].map(([id, name, gender]) => ({
+    id,
+    name,
+    voiceName: name,
+    language: "Tiếng Việt",
+    detail: "VieNeu-TTS v3 Turbo · máy chủ local của AD",
+    gender,
+    engine: "vieneu",
+    badge: "LOCAL",
+    avatarUrl: "/assets/voice-avatars/vi_VN-mms-medium.webp",
+    sampleUrl: "",
+  })),
   {
     id: "ru_RU-mms-medium",
     name: "Irina",
