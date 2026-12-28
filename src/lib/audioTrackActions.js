@@ -56,11 +56,11 @@ export function createAudioTrackActions(d) {
     }
     d.setAudioSegments((segments) => [
       ...segments.filter((item) => item.id !== options.replaceSegmentId),
-      segment,
+      options.getLane ? { ...segment, lane: options.getLane(segments) } : segment,
     ]);
     d.setSelectedAudioSegmentId(id);
     d.setSelectedTrack("audio");
-    d.setCurrentTime(start);
+    if (options.seekToStart !== false) d.setCurrentTime(start);
     d.setStatus("done");
     d.setStatusText(nextStatusText);
     d.setProgress(100);
@@ -132,6 +132,7 @@ export function createAudioTrackActions(d) {
     d.setSourceAudioDuration(duration || 0);
     d.setSourceAudioPeaks(nextPeaks);
     d.setSourceAudioVolume(1);
+    d.setSourceAudioFades({});
     d.setSourceAudioSpatialEffect?.("original");
     d.setSourceAudioSpatialAmount?.(1);
     d.setSourceAudioStart(nextStart);

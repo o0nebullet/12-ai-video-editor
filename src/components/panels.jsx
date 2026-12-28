@@ -1,5 +1,5 @@
 import { ColorGradeScope } from "./ColorGradeScope.jsx";
-import { CaptionGroupingControl } from "./CaptionGroupingControl.jsx";
+import { AudioWorkspace } from "./AudioWorkspace.jsx";
 import { getCaptionEditingCopy, getCaptionSpacingCopy } from "../i18nCaptionEditing.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -40,6 +40,8 @@ import {
   VOICES,
 } from "../config/editor.js";
 import { APP_LANGUAGES } from "../i18n.js";
+import { getSoundEffectsCopy } from "../i18nSoundEffects.js";
+import { SoundEffectsLibrary } from "./SoundEffectsLibrary.jsx";
 import { AI_MUSIC_PRESETS, buildEnglishMusicPrompt } from "../lib/aiMusicPrompt.js";
 import {
   ensureCaptionFontLoaded,
@@ -146,11 +148,18 @@ export function MediaPanel({
   applyAssetToTrack,
   closeMobilePanel,
   mobilePanelOpen,
+  soundAddDisabled,
+  isPlaying,
+  pauseForTimelineEdit,
   language = "en",
   onGeneratedVector,
   onOpenAiMusic,
 }) {
   const assets = mediaTab === "library" ? builtInAssets : userAssets;
+  const soundCopy = getSoundEffectsCopy(language);
+  const showSoundLibrary = mediaTab === "library" && libraryType === "sound";
+  const searchLabel = libraryType === "sound" ? soundCopy.search
+    : t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder");
   const [vectorCategory, setVectorCategory] = useState("all");
   const visibleAssets = libraryType === "vector" && vectorCategory !== "all"
     ? assets.filter((asset) => asset.category === vectorCategory)
@@ -272,9 +281,9 @@ export function MediaPanel({
         </>
       ) : mediaTab === "library" ? (
         <>
-          <LibraryTypeTabs t={t} activeType={libraryType} onSelect={selectLibraryType} />
+          <LibraryTypeTabs t={t} activeType={libraryType} soundLabel={soundCopy.tab} onSelect={selectLibraryType} />
           <form className="library-search" onSubmit={(event) => event.preventDefault()}>
-            <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder")} aria-label={t(libraryType === "vector" ? "librarySearchVectorPlaceholder" : libraryType === "audio" ? "librarySearchMusicPlaceholder" : "librarySearchPlaceholder")} />
+            <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} />
           </form>
           {libraryType === "vector" ? (
             <div className="vector-category-row" role="group" aria-label={t("vectorCategories", "矢量素材分类")}>
@@ -291,8 +300,15 @@ export function MediaPanel({
               ))}
             </div>
           ) : null}
-          <div className="library-provider">{t("libraryProvidedBy")} <strong>{libraryProvider}</strong></div>
-          {renderAssetList(visibleAssets, {
+          {showSoundLibrary ? (
+            <SoundEffectsLibrary
+              assets={assets} copy={soundCopy} language={language} empty={t("libraryEmpty")}
+              addDisabled={soundAddDisabled} isPlaying={isPlaying} onPointerDown={handleAssetPointerDown}
+              pauseTimeline={pauseForTimelineEdit}
+              onAdd={(asset) => applyAssetToTrack?.(asset, "audio")}
+            />
+          ) : <div className="library-provider">{t("libraryProvidedBy")} <strong>{libraryProvider}</strong></div>}
+          {showSoundLibrary ? null : renderAssetList(visibleAssets, {
             prepend: libraryType === "audio" ? (
               <AiMusicLibraryCard
                 language={language}
@@ -310,7 +326,7 @@ export function MediaPanel({
         renderAssetList(assets, { deletable: mediaTab === "mine" })
       )}
 
-      {selectedAsset && mobilePanelOpen ? createPortal((
+      {selectedAsset && mobilePanelOpen && !showSoundLibrary ? createPortal((
         <div className="mobile-asset-actions" aria-label={t("mobileAssetActions")}>
           <span><strong>{selectedAsset.name}</strong><small>{t("mobileAssetSelected")}</small></span>
           {selectedAsset.type === "audio" ? (
@@ -625,7 +641,7 @@ function AiVectorDesignDialog({ language, onClose, onGenerated }) {
   );
 }
 
-function LibraryTypeTabs({ t, activeType, onSelect }) {
+function LibraryTypeTabs({ t, activeType, onSelect, soundLabel }) {
   const viewportRef = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const updateEdges = useCallback(() => {
@@ -659,9 +675,9 @@ function LibraryTypeTabs({ t, activeType, onSelect }) {
       const activeRect = active.getBoundingClientRect();
       const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
       if (activeRect.left < viewportRect.left + 4) {
-        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 4), behavior: "smooth" });
-      } else if (activeRect.right > viewportRect.right - 4) {
-        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 4), behavior: "smooth" });
+        viewport.scrollTo({ left: Math.max(0, viewport.scrollLeft + activeRect.left - viewportRect.left - 36), behavior: "smooth" });
+      } else if (activeRect.right > viewportRect.right - (maxScroll > 2 ? 36 : 4)) {
+        viewport.scrollTo({ left: Math.min(maxScroll, viewport.scrollLeft + activeRect.right - viewportRect.right + 36), behavior: "smooth" });
       }
     }
     const timer = setTimeout(updateEdges, 220);
@@ -691,10 +707,10 @@ function LibraryTypeTabs({ t, activeType, onSelect }) {
           <CaretLeft size={16} weight="bold" />
         </button>
       ) : null}
-      <div className="library-type-tabs" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
-        {["image", "video", "audio", "vector"].map((type) => (
+      <div className="library-type-tabs has-sound-library" role="tablist" aria-label={t("libraryMediaType")} ref={viewportRef}>
+        {["image", "video", "audio", "sound", "vector"].map((type) => (
           <button type="button" role="tab" aria-selected={activeType === type} className={activeType === type ? "is-active" : ""} key={type} onClick={() => onSelect(type)}>
-            {t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
+            {type === "sound" ? soundLabel : t(`library${type[0].toUpperCase()}${type.slice(1)}`)}
           </button>
         ))}
       </div>
@@ -1039,7 +1055,6 @@ function AssetRow({ asset, selected, t, downloadState }) {
 }
 
 export function ToolPanel(props) {
-  const [captionGrouping, setCaptionGrouping] = useState("phrases");
   const {
     activeTool,
     uiLanguage,
@@ -1085,35 +1100,22 @@ export function ToolPanel(props) {
     closeMobilePanel,
     mobilePanelOpen,
     audioBlob,
-    audioDuration,
     sourceAudioBlob,
     sourceAudioName,
-    sourceAudioDuration,
-    sourceAudioVolume,
-    sourceAudioLinked,
-    setSourceAudioVolume,
     clearSourceAudioTrack,
-    generateCaptionsFromSourceAudio,
-    isGeneratingCaptions,
-    automaticCaptionProgress,
-    separateSourceVocals,
     selectedAudioToolTarget,
-    separateSelectedAudioVocals,
+    audioWorkspace,
     vocalSeparationJob,
     analyzeCurrentVisual,
     analyzeEffectVisual,
     openAvatarPanel,
-    openVoiceSynthesis,
     smartMode,
     setSmartMode,
     openMobileInspector,
     musicBlob,
     musicName,
     musicDuration,
-    musicVolume,
-    setMusicVolume,
     clearMusicTrack,
-    selectedVoice,
     downloadBlob,
     notify,
     t,
@@ -1445,110 +1447,11 @@ export function ToolPanel(props) {
   if (activeTool === "audio") {
     const sourceSelected = selectedAudioToolTarget?.track === "source";
     return (
-      <div className="tool-panel audio-tool-panel mobile-panel-scroll-body">
-        <h2>{sourceSelected ? t("sourceAudio") : t("audioPanel")}</h2>
-        {sourceSelected ? <div className="source-audio-identity">
-          <span className="source-audio-identity-icon"><Waveform size={26} weight="duotone" /></span>
-          <div><strong>{t("sourceAudio")}</strong><span title={sourceAudioName}>{sourceAudioName}</span></div>
-        </div> : <button
-          className="audio-entry-card"
-          type="button"
-          onClick={openVoiceSynthesis}
-        >
-          <MicrophoneStage size={24} weight="duotone" />
-          <span>
-            <strong>{t("aiVoiceEntryTitle")}</strong>
-            <em>{t("aiVoiceEntryDesc")}</em>
-          </span>
-        </button>}
-        <button
-          className="audio-entry-card separation-entry-card"
-          type="button"
-          disabled={!selectedAudioToolTarget || vocalSeparationJob.running}
-          onClick={separateSelectedAudioVocals || separateSourceVocals}
-        >
-          <Waveform size={24} weight="duotone" />
-          <span>
-            <strong>{vocalSeparationJob.running ? t("vocalSeparationRunning") : t("vocalSeparationTitle")}</strong>
-            <em>{selectedAudioToolTarget ? (vocalSeparationJob.phase || t("vocalSeparationDesc")) : t("vocalSeparationNeedsSource")}</em>
-          </span>
-          {vocalSeparationJob.running ? <span className="inline-progress" aria-hidden="true"><span style={{ width: `${vocalSeparationJob.progress}%` }} /></span> : null}
-        </button>
-        <CaptionGroupingControl value={captionGrouping} onChange={setCaptionGrouping} disabled={isGeneratingCaptions} t={t} />
-        <button
-          className="audio-entry-card caption-entry-card"
-          type="button"
-          disabled={!selectedAudioToolTarget || isGeneratingCaptions}
-          onClick={() => selectedAudioToolTarget && generateCaptionsFromSourceAudio({
-            blob: selectedAudioToolTarget.blob,
-            grouping: captionGrouping,
-            start: selectedAudioToolTarget.start,
-            sourceStart: selectedAudioToolTarget.sourceStart,
-            duration: selectedAudioToolTarget.duration,
-            append: selectedAudioToolTarget.track !== "source",
-          })}
-        >
-          <ClosedCaptioning size={24} weight="duotone" />
-          <span>
-            <strong>{isGeneratingCaptions ? t("autoCaptionsRunning") : t("autoCaptionsTitle")}</strong>
-            <em>{selectedAudioToolTarget ? t("autoCaptionsDesc") : t("autoCaptionsNeedsSource")}</em>
-          </span>
-          {isGeneratingCaptions ? (
-            <span className="inline-progress" aria-hidden="true">
-              <span style={{ width: `${automaticCaptionProgress}%` }} />
-            </span>
-          ) : null}
-        </button>
-        <div className="audio-summary-list">
-          {!sourceSelected && <div className="audio-summary-row">
-            <span>{t("currentVoice")}</span>
-            <div><strong>{selectedVoice.name}</strong>{audioBlob && <small>{formatTime(audioDuration)}</small>}</div>
-          </div>}
-          {sourceSelected ? <div className="audio-summary-row"><span>{t("sourceDuration")}</span><strong>{formatTime(sourceAudioBlob ? sourceAudioDuration : 0)}</strong></div> : <>
-            <div className="audio-summary-row">
-              <span>{t("sourceAudio")}</span>
-              <div><strong title={sourceAudioName}>{sourceAudioBlob ? sourceAudioName : t("notSeparated")}</strong>{sourceAudioBlob && <small>{formatTime(sourceAudioDuration)}</small>}</div>
-            </div>
-            <div className="audio-summary-row">
-              <span>{t("bgm")}</span>
-              <div><strong title={musicName}>{musicBlob ? musicName : t("notAdded")}</strong>{musicBlob && <small>{formatTime(musicDuration)}</small>}</div>
-            </div>
-          </>}
-        </div>
-        <div className="slider-field compact-slider">
-          <div>
-            <label htmlFor="source-audio-volume">{t("sourceAudio")} {t("volume")}</label>
-            <span>{Math.round(sourceAudioVolume * 100)}%</span>
-          </div>
-          <input
-            id="source-audio-volume"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={sourceAudioVolume}
-            disabled={!sourceAudioBlob}
-            onInput={(event) => setSourceAudioVolume(Number(event.currentTarget.value))}
-            onChange={(event) => setSourceAudioVolume(Number(event.target.value))}
-          />
-        </div>
-        {!sourceSelected && musicBlob && <div className="slider-field compact-slider">
-          <div>
-            <label htmlFor="music-volume">{t("bgm")} {t("volume")}</label>
-            <span>{Math.round(musicVolume * 100)}%</span>
-          </div>
-          <input
-            id="music-volume"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={musicVolume}
-            onInput={(event) => setMusicVolume(Number(event.currentTarget.value))}
-            onChange={(event) => setMusicVolume(Number(event.target.value))}
-          />
-        </div>
-        }
+      <AudioWorkspace {...audioWorkspace} language={uiLanguage} t={t}>
+        {vocalSeparationJob.running && <div role="status">
+          <span>{vocalSeparationJob.phase}</span>
+          <progress value={vocalSeparationJob.progress} max={100} />
+        </div>}
         <div className="audio-download-actions">
           {!sourceSelected && <button
             className="panel-primary"
@@ -1583,7 +1486,7 @@ export function ToolPanel(props) {
             {t("deleteBgm")}
           </button>}
         </div>
-      </div>
+      </AudioWorkspace>
     );
   }
 

@@ -193,6 +193,20 @@ export function packTimedSegmentsIntoLanes(segments, { preferredLaneKey = "" } =
   return lanes.length ? lanes : [[]];
 }
 
+export function findAvailableAudioLane(lanes, { id, start, duration }, locks, visibility, firstLane = 0) {
+  let lane = firstLane;
+  while (locks?.[`audio-${lane}`] || visibility?.[`audio-${lane}`] === false ||
+    lanes[lane]?.some((clip) => (id === undefined || clip.id !== id) &&
+      clip.start + clip.duration > start + 0.001 && start + duration > clip.start + 0.001)) {
+    lane++;
+  }
+  return lane;
+}
+
+export function getAvailableAudioLane(segments, range, locks, visibility, firstLane) {
+  return findAvailableAudioLane(packTimedSegmentsIntoLanes(segments, { preferredLaneKey: "lane" }), range, locks, visibility, firstLane);
+}
+
 export function getTimedSegmentLaneStateKey(segments, segmentId, track = "audio") {
   const laneIndex = packTimedSegmentsIntoLanes(segments, {
     preferredLaneKey: track === "audio" ? "lane" : "",
@@ -200,6 +214,38 @@ export function getTimedSegmentLaneStateKey(segments, segmentId, track = "audio"
     lane.some((segment) => String(segment.id) === String(segmentId))
   ));
   return laneIndex >= 0 ? `${track}-${laneIndex}` : track;
+}
+
+// A batch must use one placement snapshot. Rebuild after edits that can move
+// clips between lanes, even when the array itself is mutated in place.
+export function getAudioLaneStateKeys(segments) {
+  const keys = new Map();
+  const lanes = packTimedSegmentsIntoLanes(segments, { preferredLaneKey: "lane" });
+  lanes.forEach((lane, index) => {
+    const key = `audio-${index}`;
+    for (const segment of lane) {
+      // Match the first String(id) hit in getTimedSegmentLaneStateKey.
+      const id = String(segment.id);
+      if (!keys.has(id)) keys.set(id, key);
+    }
+  });
+  return keys;
+}
+
+// A locked caption protects its actively linked voice, not a detached link.
+export function getLockedAudioIds(segments, locks = {}, captions) {
+  if (!segments?.length) return new Set();
+  if (locks.audio === true) return new Set(segments.map((clip) => clip.id));
+  const hasLaneLocks = Object.keys(locks).some((key) => /^audio-\d+$/.test(key) && locks[key] === true);
+  const locked = new Set();
+  if (!hasLaneLocks && !locks.caption) return locked;
+
+  const lanes = hasLaneLocks ? getAudioLaneStateKeys(segments) : null;
+  const linked = locks.caption ? new Set((captions || []).map((caption) => caption.audioSegmentId).filter(Boolean)) : null;
+  for (const { id } of segments) {
+    if (linked?.has(id) || (lanes && locks[lanes.get(String(id))] === true)) locked.add(id);
+  }
+  return locked;
 }
 
 export function isTimedSegmentLaneVisible(segments, segmentId, visibility, track = "audio") {
@@ -308,6 +354,20 @@ export function getVisualSegmentTimeline(segments) {
   });
 }
 
+// The main visual track is contiguous, so segment ends are sorted even
+// when a clip has zero duration. An exact cut belongs to the next clip.
+export function getVisualTimelineIndexAtTime(timeline, time) {
+  const target = Math.max(0, time);
+  let low = 0;
+  let high = timeline.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (target < timeline[middle].end) high = middle;
+    else low = middle + 1;
+  }
+  return Math.min(low, timeline.length - 1);
+}
+
 export function getVisualSegmentIndexAtTime(segments, time) {
   if (!segments.length) {
     return -1;
@@ -364,7 +424,8 @@ export function getCaptionTimeline(captionSegments, targetDuration = 0) {
         : getCaptionSegmentDuration(segment);
       const timelineItem = {
         start,
-        end: start + duration,
+        // Reconstructing an explicit end can round it past the next cue's start.
+        end: hasTiming && segment.start >= 0 ? segment.end : start + duration,
         duration,
       };
       cursor = timelineItem.end;
@@ -378,6 +439,10 @@ export function getCaptionTimeline(captionSegments, targetDuration = 0) {
   const scale = shouldAlignToTarget ? targetDuration / naturalTotal : 1;
   let cursor = 0;
   return captionSegments.map((segment, index) => {
+    // Avoid accumulating fractional seconds past the requested track end.
+    if (shouldAlignToTarget && index === captionSegments.length - 1) {
+      return { start: cursor, end: targetDuration, duration: targetDuration - cursor };
+    }
     const duration = naturalDurations[index] * scale;
     const timelineItem = {
       start: cursor,
@@ -411,7 +476,7 @@ export function getSegmentIndexAtTime(captionSegments, currentTime, targetDurati
   const timeline = getCaptionTimeline(captionSegments, targetDuration);
   const time = Math.max(0, currentTime);
   for (let index = 0; index < timeline.length; index += 1) {
-    if (time >= timeline[index].start && time <= timeline[index].end) {
+    if (time >= timeline[index].start && time < timeline[index].end) {
       return index;
     }
   }

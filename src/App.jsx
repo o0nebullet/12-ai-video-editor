@@ -30,6 +30,8 @@ import { MiganRepairDialog } from "./components/MiganRepairDialog.jsx";
 import { DetailRestorationDialog } from "./components/DetailRestorationDialog.jsx";
 import { SmartDenoiseDialog } from "./components/SmartDenoiseDialog.jsx";
 import { WebMcpReview, WebMcpAiStatus } from "./components/WebMcpReview.jsx";
+import { ClaudeChat } from "./components/ClaudeChat.jsx";
+import { useLocalAutosave } from "./hooks/useLocalAutosave.js";
 import ProjectImportOverlay from "./components/ProjectImportOverlay.jsx";
 import {
   canShowFirstVisualGuide,
@@ -161,7 +163,7 @@ export function App({ hostSession = null }) {
   const [selectedSourceAudioSegmentId, setSelectedSourceAudioSegmentId] = useState("");
   const [selectedMusicSegmentId, setSelectedMusicSegmentId] = useState("");
   const [stickerTimelineDrag, setStickerTimelineDrag] = useState(null);
-  const [canvasVisualTarget, setCanvasVisualTarget] = useState("");
+  const [previewVisualFocus, setPreviewVisualFocus] = useState("");
   const [previewFrameReference, setPreviewFrameReference] = useState(null);
   const [showFirstVisualGuide, setShowFirstVisualGuide] = useState(false);
   const firstVisualGuideShownRef = useRef(false);
@@ -199,9 +201,9 @@ export function App({ hostSession = null }) {
     setMusicSegments, setMusicUrl, setMusicVolume, setRecordedVoices, setRecordingElapsed,
     setRecordingState, setSelectedAudioSegmentId, setSelectedVoiceId, setSourceAudioBlob,
     setSourceAudioAssetId, setSourceAudioDuration, setSourceAudioLinked, setSourceAudioName, setSourceAudioPeaks, setSourceAudioStart,
-    setSourceAudioUrl, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount, setSpeed, setTimelineHorizon, setVolume,
+    setSourceAudioUrl, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount, setSourceAudioFades, setSpeed, setTimelineHorizon, setVolume,
     sourceAudioAssetId, sourceAudioBlob, sourceAudioDuration, sourceAudioLinked, sourceAudioName, sourceAudioPeaks,
-    sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, speed, timelineHorizon, volume,
+    sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, speed, timelineHorizon, volume,
   } = useAudioTrackState();
   const {
     fitMode, imageClipCount, imageDuration, imageMeta, imageName, imageSrc,
@@ -277,7 +279,7 @@ export function App({ hostSession = null }) {
   const lastSaved = useAutosaveTimestamp([
     script, imageSrc, visualType, imageDuration, captionPlacement, selectedVoiceId, speed,
     volume, musicName, musicDuration, musicStart, musicVolume, sourceAudioName, sourceAudioDuration,
-    sourceAudioStart, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, ratioId, fitMode, selectedFilterId, selectedStickerId,
+    sourceAudioStart, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, ratioId, fitMode, selectedFilterId, selectedStickerId,
     captionSegments, visualSegments, visualOverlaySegments, visionRecords, timelineZoom, timelineMarkers, effectClips,
   ]);
 
@@ -322,10 +324,10 @@ export function App({ hostSession = null }) {
     setSelectedStickerId, setSelectedStickerSegmentId, setSelectedTrack,
     setSelectedTransitionId, setSelectedVisualSegmentId, setSourceAudioBlob,
     setSourceAudioAssetId, setSourceAudioDuration, setSourceAudioLinked, setSourceAudioName, setSourceAudioPeaks, setSourceAudioStart,
-    setSourceAudioUrl, setSourceAudioVolume, setStickerSegments, setTimelineHorizon,
+    setSourceAudioUrl, setSourceAudioVolume, setSourceAudioFades, setStickerSegments, setTimelineHorizon,
     setTrackLocks, setTrackVisibility, setUserAssets, setVisualSegments, setVisualType,
     sourceAudioAssetId, sourceAudioBlob, sourceAudioDuration, sourceAudioLinked, sourceAudioName, sourceAudioPeaks,
-    sourceAudioStart, sourceAudioUrl, sourceAudioUrlRef, sourceAudioVolume, stickerSegments,
+    sourceAudioStart, sourceAudioUrl, sourceAudioUrlRef, sourceAudioVolume, sourceAudioFades, stickerSegments,
     timelineHorizon, trackLocks, trackVisibility, userAssets, visualSegments, visualType,
     visualOverlaySegments, selectedVisualOverlayId, setVisualOverlaySegments, setSelectedVisualOverlayId,
   });
@@ -500,12 +502,14 @@ export function App({ hostSession = null }) {
     selectedVisualSegment,
   ]);
   useEffect(() => {
-    const clearCanvasVisualTarget = (event) => {
-      if (event.target instanceof Element && event.target.closest(".preview-frame")) return;
-      setCanvasVisualTarget("");
+    const updatePreviewVisualFocus = (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".preview-frame")) return;
+      const clip = target?.closest('[data-timeline-segment-track="image"], [data-timeline-segment-track="overlay"]');
+      setPreviewVisualFocus(clip ? `timeline:${clip.dataset.timelineSegmentId}` : "");
     };
-    document.addEventListener("pointerdown", clearCanvasVisualTarget);
-    return () => document.removeEventListener("pointerdown", clearCanvasVisualTarget);
+    document.addEventListener("pointerdown", updatePreviewVisualFocus, true);
+    return () => document.removeEventListener("pointerdown", updatePreviewVisualFocus, true);
   }, []);
   const visualLocalTime = Math.max(0, Math.min(
     selectedVisualSegment?.duration ?? 0,
@@ -674,7 +678,7 @@ export function App({ hostSession = null }) {
   });
 
   const { builtInAssets, filteredVoices, libraryType, libraryQuery, setLibraryQuery,
-    selectLibraryType, libraryStatus, libraryError, libraryProvider, assetDownloadStates, prefetchLibraryAsset } = useEditorCatalog(voiceFilter);
+    selectLibraryType, libraryStatus, libraryError, libraryProvider, assetDownloadStates, prefetchLibraryAsset } = useEditorCatalog(voiceFilter, activeLanguage);
   const generationPlugins = useGenerationPlugins({
     imageUrlRefs,
     notify,
@@ -742,16 +746,18 @@ export function App({ hostSession = null }) {
 
   const {
     canDropAssetOnTrack, findAssetById, getActiveDraggedAsset, getDraggedAsset,
-    getTimelineDropPercent, handleAssetClick, handleAssetDragEnd, handleAssetDragStart,
+    getTimelineDropPercent, resolveAudioDrop, handleAssetClick, handleAssetDragEnd, handleAssetDragStart,
     confirmStickerSelection, handleAssetPointerDown, handleStickerClick, handleTrackAssetDragLeave,
     handleTrackAssetDragOver, triggerAssetDropPulse,
   } = createAssetDragControls({
-    addStickerAssetToTimeline: (...args) => addStickerAssetToTimeline(...args), applyAssetToTrack: (...args) => applyAssetToTrack(...args), assetDropPulseTimerRef, builtInAssets, currentTime, draggedAssetId,
+    addStickerAssetToTimeline: (...args) => addStickerAssetToTimeline(...args), applyAssetToTrack: (...args) => applyAssetToTrack(...args), assetDropPulseTimerRef, builtInAssets, currentTime, currentTimeRef, draggedAssetId,
     draggedAssetIdRef, getStickerDragAsset, notify, pointerAssetDragRef, prefetchAsset: prefetchLibraryAsset,
     setAssetDragPreview, setAssetDropPosition, setAssetDropPulseTrack,
     setAssetDropTargetTrack, setDraggedAssetId, setSelectedLibraryAssetId,
     setSelectedStickerId, setSelectedStickerSegmentId, suppressAssetClickRef,
-    t, timelineDuration, trackLocks, trackScrollRef, userAssets, visualSegments,
+    t, timelineDuration, timelineDurationRef, trackLocks, trackVisibility, trackScrollRef, userAssets, visualSegments,
+    audioSegments, captionSegments, captionTargetDuration, effectClips, musicDuration, musicSegments, musicStart, setSnapGuide,
+    linkedSourceAudioSegments, sourceAudioDuration, sourceAudioLinked, sourceAudioStart, stickerSegments, timelineMarkers, visualOverlaySegments,
   });
 
   const analyzeCurrentVisual = useVisionAnalysis({
@@ -797,11 +803,11 @@ export function App({ hostSession = null }) {
 
   const {
     alignAudioCaptions, alignCaptionToAudio, commitCaptionSegments, deleteCaptionSegment, handleCaptionPositionChange,
-    linkAllCaptionAudio, linkAudioToCaption, linkCaptionAudio,
+    linkAllCaptionAudio, linkAudioToCaption, linkCaptionAudio, replaceAllCaptionText,
     startCaptionDrag, syncCaptionPositions, toggleCaptionSegmentHidden,
     unlinkAllCaptionAudio, unlinkAudioCaptions, unlinkCaptionAudio, updateCaptionSegmentText, updateScript,
   } = createCaptionEditingActions({
-    audioSegments, captionPlacement, captionSegments, captionStyle, currentCaptionSegment, focusedSegmentIndex,
+    audioSegments, captionPlacement, captionSegments, captionStyle, checkpointHistory, currentCaptionSegment, focusedSegmentIndex,
     notify, previewCanvasRef, previewVisionKey, previewVisionRecord, script,
     selectedSegmentId, setCaptionPlacement, setCaptionPosition, setCaptionSegments,
     setScript, setSelectedSegmentId, setSelectedTrack: selectTrackForInspector,
@@ -855,7 +861,7 @@ export function App({ hostSession = null }) {
     setIsPlaying, setMusicBlob, setMusicDuration, setMusicName, setMusicPeaks, setMusicSegments,
     setMusicStart, setMusicUrl, setProgress, setSelectedAudioSegmentId, setSelectedMusicSegmentId, setSelectedSegmentId,
     setSelectedTrack, setSourceAudioAssetId, setSourceAudioBlob, setSourceAudioDuration, setSourceAudioLinked, setSourceAudioName,
-    setSourceAudioPeaks, setSourceAudioStart, setSourceAudioUrl, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount,
+    setSourceAudioPeaks, setSourceAudioStart, setSourceAudioUrl, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount, setSourceAudioFades,
     setStatus, setStatusText, setTimelineHorizon, sourceAudioBlob, sourceAudioDuration,
     sourceAudioAssetId, sourceAudioRef, sourceAudioStart, sourceAudioUrlRef, t,
   });
@@ -890,8 +896,8 @@ export function App({ hostSession = null }) {
         : sourceAudioPeaks,
       volume: linkedPiece?.volume ?? sourceAudioVolume,
       ...(linkedPiece?.speedCurve ? { speedCurve: linkedPiece.speedCurve } : {}),
-      fadeIn: 0,
-      fadeOut: 0,
+      fadeIn: (linkedPiece || sourceAudioFades).fadeIn ?? 0,
+      fadeOut: (linkedPiece || sourceAudioFades).fadeOut ?? 0,
       reversed: false,
       spatialEffect: sourceAudioSpatialEffect,
       spatialAmount: sourceAudioSpatialAmount,
@@ -964,18 +970,24 @@ export function App({ hostSession = null }) {
     notify(t("sourceAudioMovedToAudioTrack"));
     return true;
   };
-  const { separateAudioClipVocals, separateSourceVocals, vocalSeparationJob } = useVocalSeparation({
-    sourceAudioBlob, sourceAudioName, replaceAudio, replaceSourceAudio, replaceMusic, notify, t,
+  const { separateAudioClipVocals, vocalSeparationJob } = useVocalSeparation({
+    replaceAudio, replaceMusic, notify, t,
   });
   const selectedSourceAudioPiece = linkedSourceAudioSegments.find((segment) => segment.id === selectedSourceAudioSegmentId) ?? null;
-  const selectedMusicSegment = musicSegments.find((segment) => segment.id === selectedMusicSegmentId) ?? null;
+  const legacyMusicSegment = musicBlob && !musicSegments.length
+    ? { id: "music-audio", start: musicStart, duration: musicDuration, sourceStart: 0, sourceDuration: musicDuration, playbackRate: 1, peaks: musicPeaks }
+    : null;
+  const selectedMusicSegment = (legacyMusicSegment?.id === selectedMusicSegmentId
+    ? legacyMusicSegment
+    : musicSegments.find((segment) => segment.id === selectedMusicSegmentId)) ?? null;
+  const hasSelectedMusicSegment = Boolean(selectedMusicSegment);
   useEffect(() => {
-    if (selectedMusicSegmentId && !selectedMusicSegment) setSelectedMusicSegmentId("");
-  }, [selectedMusicSegment, selectedMusicSegmentId]);
+    if (selectedMusicSegmentId && !hasSelectedMusicSegment) setSelectedMusicSegmentId("");
+  }, [hasSelectedMusicSegment, selectedMusicSegmentId]);
   const selectedAudioToolTarget = selectedTrack === "audio" && selectedAudioSegmentId && selectedAudioSegment
     ? { ...selectedAudioSegment, segmentId: selectedAudioSegment.id, track: "audio", canChangeSpeed: true }
     : selectedTrack === "music" && musicBlob
-      ? { ...(selectedMusicSegment ?? musicSegments[0] ?? { id: "music-audio", start: musicStart, duration: musicDuration, sourceStart: 0, sourceDuration: musicDuration, playbackRate: 1 }), blob: musicBlob, name: musicName || t("musicTrack"), segmentId: selectedMusicSegment?.id || musicSegments[0]?.id || "music-audio", track: "music", volume: selectedMusicSegment?.volume ?? musicSegments[0]?.volume ?? musicVolume, canChangeSpeed: true }
+      ? { ...(selectedMusicSegment ?? musicSegments[0] ?? legacyMusicSegment), blob: musicBlob, name: musicName || t("musicTrack"), segmentId: selectedMusicSegment?.id || musicSegments[0]?.id || "music-audio", track: "music", volume: selectedMusicSegment?.volume ?? musicSegments[0]?.volume ?? musicVolume, canChangeSpeed: true }
       : selectedTrack === "source" && sourceAudioBlob
         ? { ...(selectedSourceAudioPiece ?? {}), blob: sourceAudioBlob, url: sourceAudioUrl, peaks: selectedSourceAudioPiece ? sliceSourceAudioPeaks(sourceAudioPeaks, selectedSourceAudioPiece, sourceAudioDuration) : sourceAudioPeaks, name: sourceAudioName, start: selectedSourceAudioPiece?.start ?? sourceAudioStart, sourceStart: selectedSourceAudioPiece?.sourceStart ?? 0, duration: selectedSourceAudioPiece?.duration ?? sourceAudioDuration, sourceDuration: selectedSourceAudioPiece?.sourceDuration ?? sourceAudioDuration, playbackRate: selectedSourceAudioPiece?.playbackRate ?? 1, segmentId: selectedSourceAudioSegmentId || "source-audio", track: "source", volume: selectedSourceAudioPiece?.volume ?? sourceAudioVolume, spatialEffect: sourceAudioSpatialEffect, spatialAmount: sourceAudioSpatialAmount, canChangeStart: !sourceAudioLinked, canChangeSpeed: Boolean(sourceAudioLinked && selectedSourceAudioPiece), voiceColorOriginalBlob: sourceVoiceColorOriginalRef.current?.blob || null }
         : selectedTrack === "image" && selectedVisualSegment?.type === "video"
@@ -983,9 +995,7 @@ export function App({ hostSession = null }) {
           : selectedTrack === "overlay" && selectedVisualOverlay?.type === "video"
             ? { ...selectedVisualOverlay, segmentId: selectedVisualOverlay.id, track: "overlay", canChangeStart: false, canChangeSpeed: false, embeddedVideo: true }
             : null;
-  const separateSelectedAudioVocals = () => selectedAudioToolTarget?.track === "source"
-    ? separateSourceVocals()
-    : selectedAudioToolTarget && separateAudioClipVocals(selectedAudioToolTarget);
+
 
   const {
     chooseInterfaceLanguage, clearAllVisionState, selectTool: selectEditorTool, toggleTrackLock,
@@ -1151,6 +1161,26 @@ export function App({ hostSession = null }) {
     notify(t("voiceColorOriginalRestored", "已恢复原始声音"));
     return true;
   };
+
+  const updateMusicSegment = (id, patch) => {
+    if (!musicBlob || trackLocks.music) return;
+    const normalizedPatch = Number.isFinite(patch.volume)
+      ? { ...patch, volume: Math.max(0, Math.min(4, patch.volume)) }
+      : patch;
+    setMusicSegments((segments) => {
+      const source = segments.length ? segments : legacyMusicSegment ? [legacyMusicSegment] : segments;
+      if (!source.some((segment) => segment.id === id)) return segments;
+      const next = source.map((segment) => {
+        if (segment.id !== id) return segment;
+        const updated = Number.isFinite(normalizedPatch.playbackRate)
+          ? updateAudioSegmentPlaybackRate(segment, normalizedPatch.playbackRate)
+          : segment;
+        return { ...updated, ...normalizedPatch };
+      });
+      if (Number.isFinite(normalizedPatch.start)) setMusicStart(Math.min(...next.map((segment) => segment.start)));
+      return next;
+    });
+  };
   const updateSelectedTrackAudioSegment = (id, patch) => {
     if (["image", "overlay"].includes(selectedTrack)) {
       const lock = selectedTrack === "image" ? trackLocks.image : trackLocks.overlay;
@@ -1164,24 +1194,7 @@ export function App({ hostSession = null }) {
       return;
     }
     if (selectedTrack === "audio") return updateAudioSegment(id, patch);
-    if (selectedTrack === "music") {
-      setMusicSegments((segments) => {
-        const source = segments.length ? segments : [{ id: "music-audio", start: musicStart, duration: musicDuration, sourceStart: 0, sourceDuration: musicDuration, playbackRate: 1, peaks: musicPeaks }];
-        const next = source.map((segment) => {
-          if (segment.id !== id) return segment;
-          const normalizedPatch = Number.isFinite(patch.volume)
-            ? { ...patch, volume: Math.max(0, Math.min(4, patch.volume)) }
-            : patch;
-          return Number.isFinite(normalizedPatch.playbackRate)
-            ? { ...updateAudioSegmentPlaybackRate(segment, normalizedPatch.playbackRate), ...normalizedPatch }
-            : { ...segment, ...normalizedPatch };
-        });
-        const nextStart = Math.min(...next.map((segment) => segment.start));
-        setMusicStart(nextStart);
-        return next;
-      });
-      return;
-    }
+    if (selectedTrack === "music") return updateMusicSegment(id, patch);
     if (selectedTrack === "source") {
       if (patch.blob instanceof Blob) {
         const lane = getSourceProcessingLane(audioSegments, trackLocks);
@@ -1279,7 +1292,7 @@ export function App({ hostSession = null }) {
     estimatedDuration, isPlaying, musicDuration, musicSegments, musicRef, musicStart, musicUrl, notify,
     linkedSourceAudioSegments, previewVideoRef, previewVisualType, setCurrentTime, setIsPlaying, setPreviewVideoMediaTime, sourceAudioDuration,
     sourceAudioLinked,
-    sourceAudioRef, sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, timelineDuration,
+    sourceAudioRef, sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, timelineDuration,
     timelineDurationRef, trackScrollRef, trackVisibility, visualSegments, visualTimeline, previewVisualSegment,
     visualPlaybackLastUpdateRef, visualPlaybackStartedAtRef, visualPlaybackStartTimeRef,
   });
@@ -1291,12 +1304,13 @@ export function App({ hostSession = null }) {
 
   useMediaSync({
     audioRef, audioSegmentRefs, audioSegments, currentTime, currentTimeRef, estimatedDuration, timelineScrubbingRef,
+    previewVisualLocalTime,
     isPlaying, musicDuration, musicSegments, musicRef, musicStart, musicUrl, musicVolume, pauseTimelineMedia, previewVideoRef,
     previewVisualSegment, previewVisualSourceTime, previewVisualSrc: previewPlaybackSrc, previewVisualType,
     previewVisualRange, previewVisualKey: currentPreviewKey,
     linkedSourceAudioSegments, setCurrentTime, setIsPlaying, setPreviewVideoMediaTime, sourceAudioDuration,
     sourceAudioLinked,
-    sourceAudioRef, sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, timelineDuration,
+    sourceAudioRef, sourceAudioStart, sourceAudioUrl, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, timelineDuration,
     trackVisibility, visualPlaybackFrameRef, visualPlaybackLastUpdateRef,
     visualPlaybackStartedAtRef, visualPlaybackStartTimeRef,
   });
@@ -1348,6 +1362,8 @@ export function App({ hostSession = null }) {
     userAssets, visualSegments,
   });
 
+  const audioDropTracksRef = useRef(null);
+  audioDropTracksRef.current = { trackLocks, trackVisibility };
   const { applyAssetToTrack, handleTrackAssetDrop, handleVisualStyleDrop } = createAssetDropActions({
     addStickerAssetToTimeline, addVisualOverlay: (...args) => addVisualOverlay(...args), appendVisualAssetToTimeline, canDropAssetOnTrack, clearImageTrack,
     draggedAssetIdRef, extractVideoSourceAudio, getDraggedAsset, getTimelineDropPercent, imageUrlRefs,
@@ -1356,6 +1372,13 @@ export function App({ hostSession = null }) {
     setSelectedLibraryAssetId, setSelectedTrack, setSelectedTransitionId,
     setSelectedVisualSegmentId, setVisualSegments, trackScrollRef, resolveVisualDropIntent, updateVisualAssetInTimeline,
     t, timelineDuration, triggerAssetDropPulse, visualSegments,
+    checkpointHistory, currentTimeRef, language: activeLanguage, pauseForTimelineEdit, resolveAudioDrop,
+    setSnapGuide, audioDropTracksRef,
+    revealAudioSegment: (id, keepHorizontalPosition) => {
+      setPlayheadRevealRequest({ track: "audio", id, keepHorizontalPosition });
+      selectTrackForInspector("audio");
+      if (isCompactViewport) changeMobilePanel("inspector");
+    },
   });
   const addVisualOverlay = (asset, options = {}) => {
     if (!asset?.src || (asset.type !== "image" && asset.type !== "video")) return;
@@ -1487,16 +1510,21 @@ export function App({ hostSession = null }) {
     setAudioSegments, setCurrentTime, setFitMode, setImageClipCount, setImageDuration, setMusicSegments, setMusicStart, setMusicVolume, setSelectedAudioSegmentId,
     setRatioId, setScript, setSelectedFilterId, setSelectedSegmentId, setSelectedStickerId,
     setSelectedStickerSegmentId, setSelectedTransitionId, setSelectedVoiceId, setShowFileMenu,
-    setSourceAudioAssetId, setSourceAudioLinked, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount, setSpeed, setStickerSegments, setTimelineZoom, setTrackLocks, setTrackVisibility,
+    setSourceAudioAssetId, setSourceAudioLinked, setSourceAudioVolume, setSourceAudioSpatialEffect, setSourceAudioSpatialAmount, setSourceAudioFades, setSpeed, setStickerSegments, setTimelineZoom, setTrackLocks, setTrackVisibility,
     setTimelineHorizon,
     setVisualSegments, setVisualOverlaySegments, setSelectedVisualOverlayId, setVolume, setCurrentVisualAsset, sourceAudioBlob, sourceAudioDuration,
     markTimelineViewRestored: (hasContent) => { timelineImportRestoreRef.current = hasContent; },
-    sourceAudioAssetId, sourceAudioLinked, sourceAudioName, sourceAudioStart, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, speed, stickerSegments,
+    sourceAudioAssetId, sourceAudioLinked, sourceAudioName, sourceAudioStart, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, speed, stickerSegments,
     timelineZoom, trackLocks, trackVisibility, visualSegments, visualOverlaySegments, volume,
   });
   const completeProject = useCompleteProject({ hostSession, language: activeLanguage, captureCompleteProject, prepareCompleteProject, handleNewProject, handleImportProject, projectFileInputRef, notify,
     isAnalysisBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running,
     isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running });
+  // Browser-only mode: keep the project and My assets across reloads (IndexedDB).
+  useLocalAutosave({ enabled: !hostSession, captureCompleteProject, prepareCompleteProject,
+    isEditorBusy: () => isEditorBusy() || webMcp.isAiRunning() || (webMcp.execution.busy || webMcp.execution.hasPending) || generationPlugins.job.running,
+    onRestored: () => notify(activeLanguage === "id" ? "Proyek terakhir dipulihkan" : "Last project restored"),
+    onError: (error) => { console.warn("Autosave:", error); notify(activeLanguage === "id" ? "Autosave gagal: " + (error?.message || error) : "Autosave failed: " + (error?.message || error)); } });
 
   // Nhap storyboard: 1 dong kich ban = 1 canh -> script + caption.
   // Chi chay local, khong gui du lieu ra ngoai. Neu timeline dang co
@@ -1592,7 +1620,7 @@ export function App({ hostSession = null }) {
     previewFrameSize, ratio, renderedVisualSegments, script, selectedFilter,
     selectedSticker, selectedTransitionId, setExporting, setExportError, setExportPhase,
     setExportProgress, setStatus, setStatusText, sourceAudioBlob, sourceAudioDuration,
-    linkedSourceAudioSegments, sourceAudioAssetId, sourceAudioLinked, sourceAudioStart, sourceAudioTimelineEnd, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, stickerDuration, stickerSegments,
+    linkedSourceAudioSegments, sourceAudioAssetId, sourceAudioLinked, sourceAudioStart, sourceAudioTimelineEnd, sourceAudioVolume, sourceAudioSpatialEffect, sourceAudioSpatialAmount, sourceAudioFades, stickerDuration, stickerSegments,
     trackVisibility, visionRecords, depthRecords, visualType, voiceTrackDuration, volume, exportSettings: {
       ...exportSettings,
       ...getExportDimensions(ratio, Number(exportSettings.resolution)),
@@ -1699,6 +1727,7 @@ export function App({ hostSession = null }) {
       });
       runtime.visualSegments = [...runtime.visualSegments, ...added];
       runtime.visualOverlaySegments = [...runtime.visualOverlaySegments, ...templateMedia.overlays];
+      runtime.audioSegments = [...runtime.audioSegments, ...attachTemplateAudio(templateMedia.audio || [])];
       if (templateMedia.music) {
         runtime.musicSegments = review.project.musicSegments.map((clip) => ({ ...clip, peaks: templateMedia.music.peaks }));
         runtime.musicBlob = templateMedia.music.blob;
@@ -1831,6 +1860,13 @@ export function App({ hostSession = null }) {
         || musicBlob || script.trim() || selectedFilterId !== "none"
         || Object.keys(visionRecords).length || Object.keys(depthRecords).length);
   };
+  function attachTemplateAudio(clips) {
+    return clips.map((clip) => {
+      const url = URL.createObjectURL(clip.blob);
+      imageUrlRefs.current.add(url);
+      return { ...clip, url };
+    });
+  }
   const applyTimelineTemplate = ({ assets, bpm, music, builtInMusic, intro }) => {
     if (!selectedTemplate || templateTracksBlocked) return;
     const copy = templateCopy(activeLanguage);
@@ -1851,6 +1887,7 @@ export function App({ hostSession = null }) {
     const result = createTemplateComposition(selectedTemplate, {
       assets, bpm, intro, language: activeLanguage, start, ratio, targetRatio,
       overlays: visualOverlaySegments, markers: timelineMarkers, builtInMusic: canAddMusic && builtInMusic,
+      audioSegments, trackLocks, trackVisibility,
     });
     music = result.music || music;
     checkpointHistory();
@@ -1869,6 +1906,10 @@ export function App({ hostSession = null }) {
     setTimelineMarkers((items) => [...items, ...result.markers]);
     setVisualOverlaySegments((items) => [...items, ...result.overlays]);
     setEffectClips((items) => [...items, ...result.effects]);
+    if (result.audio.length) {
+      const clips = attachTemplateAudio(result.audio);
+      setAudioSegments((items) => [...items, ...clips]);
+    }
     const selectedIndex = getVisualSegmentIndexAtTime(result.visualSegments, result.previewTime - start);
     commitVisualSegments([...previous, ...result.visualSegments], result.message, previous.length + selectedIndex);
     // Publish the new clock and the clips together. seekTo still sees the
@@ -1924,6 +1965,66 @@ export function App({ hostSession = null }) {
   const desktopSelectionLocked = Boolean(trackLocks[selectedTrack]
     || (selectedTrack === "audio" && isTimedSegmentLaneLocked(audioSegments, selectedAudioSegmentId, trackLocks))
     || (selectedTrack === "overlay" && isTimedSegmentLaneLocked(visualOverlaySegments, selectedVisualOverlayId, trackLocks, "overlay")));
+  const audioWorkspace = activeTool === "audio" ? (() => {
+    const visualChoices = [
+      ...visualSegments.flatMap((clip, index) => clip.type === "video"
+        ? [{ ...clip, track: "image", start: visualTimeline[index]?.start ?? 0 }] : []),
+      ...visualOverlaySegments.filter(clip => clip.type === "video").map(clip => ({ ...clip, track: "overlay" })),
+    ];
+    const pictureAudio = picture => {
+      if (!picture) return null;
+      const source = picture.track === "image" && linkedSourceAudioSegments.find(piece => piece.id === picture.id);
+      const routed = audioSegments.find(piece => piece.id === picture.sourceAudioRoutedToAudioSegmentId);
+      const identity = { visualId: picture.id, visualTrack: picture.track };
+      if (source) return { ...source, ...identity, track: "source", name: picture.name,
+        blob: sourceAudioBlob, peaks: sourceAudioPeaks, peaksDuration: sourceAudioDuration };
+      if (routed) return { ...routed, ...identity, track: "audio" };
+      return { ...picture, ...identity };
+    };
+    const selectedPicture = visualChoices.find(clip => clip.track === selectedTrack && clip.id ===
+      (selectedTrack === "image" ? selectedVisualSegmentId : selectedVisualOverlayId));
+    const voiceovers = audioSegments.filter(clip => clip.voiceId || /voice|narration|record/.test(clip.sourceKind || ""))
+      .map(clip => ({ ...clip, track: "audio", isVoice: true }));
+    const selected = pictureAudio(selectedPicture) || (selectedAudioToolTarget && {
+      ...selectedAudioToolTarget, id: selectedAudioToolTarget.segmentId,
+      isVoice: selectedTrack === "audio" && voiceovers.some(clip => clip.id === selectedAudioToolTarget.segmentId),
+    });
+    const audioAtPlayhead = audioSegments.find(clip => currentTime >= clip.start && currentTime < clip.start + clip.duration)
+      || audioSegments[0];
+    const musicAtPlayhead = musicSegments.find(clip => currentTime >= clip.start && currentTime < clip.start + clip.duration)
+      || musicSegments[0];
+    const fallback = pictureAudio(visualChoices.find(clip => clip.track === "image" && clip.id === previewVisualSegment?.id) || visualChoices[0])
+      || (sourceAudioBlob && { id: "source-audio", track: "source", name: sourceAudioName, blob: sourceAudioBlob,
+        start: sourceAudioStart, duration: sourceAudioDuration, peaks: sourceAudioPeaks })
+      || (audioAtPlayhead && { ...audioAtPlayhead, track: "audio",
+        isVoice: voiceovers.some(clip => clip.id === audioAtPlayhead.id) })
+      || (musicBlob && {
+        ...(musicAtPlayhead || { id: "music-audio", start: musicStart, duration: musicDuration, peaks: musicPeaks }),
+        track: "music", blob: musicBlob, name: musicName || t("musicTrack"),
+      });
+    return {
+      selected, fallback, visualChoices, voiceovers, currentTime, playing: isPlaying,
+      onImport: () => fileInputRef.current?.click(),
+      onSelect: clip => {
+        setSelectedTrack(clip.track);
+        if (clip.track === "image") setSelectedVisualSegmentId(clip.id);
+        else setSelectedVisualOverlayId(clip.id);
+        seekTo(clip.start);
+      },
+      onSelectVoice: id => {
+        setSelectedTrack("audio");
+        setSelectedAudioSegmentId(id);
+      },
+      onPlay: clip => {
+        const start = clip.start || 0;
+        if (!isPlaying && (currentTimeRef.current < start || currentTimeRef.current >= start + clip.duration)) {
+          seekTo(start, { immediate: true });
+        }
+        handlePlayToggle();
+      },
+    };
+  })() : null;
+
   return (
     <main className={`app-shell ${isCompactViewport ? "is-compact-workspace" : ""} ${mobilePanel ? `mobile-panel-${mobilePanel}` : ""} ${isCompactViewport && mobileInspectorSection ? `mobile-section-${mobileInspectorSection}` : ""} ${isCompactViewport && mobileInspectorSection === "mask" && (selectedVisualOverlay || selectedVisualSegment)?.mask?.type && (selectedVisualOverlay || selectedVisualSegment).mask.type !== "none" ? "mobile-mask-active" : ""} ${mobilePanelClosing ? "is-mobile-panel-closing" : ""}`} lang={activeLanguage} onDragOver={(event) => {
       if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
@@ -2032,6 +2133,7 @@ export function App({ hostSession = null }) {
       />
 
       <WebMcpReview agent={webMcp} language={activeLanguage} />
+      <ClaudeChat language={activeLanguage} agent={webMcp} />
       <div hidden>
         {audioSegments.map((segment) => (
           <audio
@@ -2091,10 +2193,10 @@ export function App({ hostSession = null }) {
           selectedLibraryAssetId, selectedSegmentId, selectedStickerId, selectedTransitionId,
           selectedVoice: selectedVoiceProfile ? { ...selectedVoice, name: selectedVoiceProfile.name } : selectedVoice,
           setCaptionSegments, setCaptionSize, setCaptionStyle, setCaptionStylePresetId, setCaptionStylePresets, setCaptionsEnabled, setIsDragging,
-          setMediaTab, setMusicVolume, setSelectedAudioSegmentId, setSelectedFilterId, setSelectedSegmentId,
-          setSelectedStickerId, setSelectedTrack, setSelectedTransitionId, setSourceAudioVolume, setVoiceTab,
-          sourceAudioBlob, sourceAudioDuration, sourceAudioLinked, sourceAudioName, sourceAudioVolume, status, t,
-          selectedAudioToolTarget, separateSelectedAudioVocals, separateSourceVocals, vocalSeparationJob,
+          setMediaTab, setSelectedAudioSegmentId, setSelectedFilterId, setSelectedSegmentId,
+          setSelectedStickerId, setSelectedTrack, setSelectedTransitionId, setVoiceTab,
+          sourceAudioBlob, sourceAudioDuration, sourceAudioName, status, t,
+          selectedAudioToolTarget, audioWorkspace, vocalSeparationJob,
           syncCaptionPositions, toggleCaptionSegmentHidden, trOption, updateCaptionSegmentText,
           updateScript, userAssets, visionJob, aiMusic, smartFrame,
           selectedVisualSegment, selectedEffectSegment, effectAnalysis, effectRunning, effectProgress, effectPhase,
@@ -2112,7 +2214,7 @@ export function App({ hostSession = null }) {
             if (isCompactViewport) changeMobilePanel("inspector");
           },
           visualLocalTime, updateSelectedVisualEffects, updateSelectedSubjectEffect, updateSelectedClickRipple, removeSelectedSubjectEffect, miganRepair, hdRestoration, smartDenoise,
-          mobilePanel, setMobilePanel: changeMobilePanel, applyAssetToTrack, handleGeneratedVector, generationPlugins,
+          mobilePanel, setMobilePanel: changeMobilePanel, applyAssetToTrack, handleGeneratedVector, generationPlugins, trackVisibility, isPlaying, pauseForTimelineEdit,
           showPluginInspector: () => {
             showToolInspector();
             if (isCompactViewport) changeMobilePanel("inspector");
@@ -2210,17 +2312,18 @@ export function App({ hostSession = null }) {
             : previewVisualLocalTime}
           visualMaskEditable={selectedTrack === "image" && Boolean(selectedVisualSegment) && visualCanvasEditMode === "mask"}
           onUpdateVisualMask={(mask) => updateSelectedVisualEffects({ mask })}
-          timelineVisualSelected={selectedTrack === "image" && selectedVisualSegmentId === previewVisualSegment?.id}
-          visualTransformEditable={canvasVisualTarget === `visual:${previewVisualSegment?.id ?? ""}` && visualCanvasEditMode !== "mask" && !isPlaying}
+          timelineVisualSelected={selectedTrack === "image" && selectedVisualSegmentId === previewVisualSegment?.id
+            && previewVisualFocus === `timeline:${selectedVisualSegmentId}`}
+          visualTransformEditable={previewVisualFocus === `visual:${previewVisualSegment?.id ?? ""}` && visualCanvasEditMode !== "mask" && !isPlaying}
           onSelectVisual={() => {
             if (!previewVisualSegment?.id) return;
             setSelectedVisualSegmentId(previewVisualSegment.id);
             setSelectedVisualOverlayId("");
             selectTrackForInspector("image");
-            setCanvasVisualTarget(`visual:${previewVisualSegment.id}`);
+            setPreviewVisualFocus(`visual:${previewVisualSegment.id}`);
           }}
           onDeselectVisuals={() => {
-            setCanvasVisualTarget("");
+            setPreviewVisualFocus("");
           }}
           onUpdateVisualTransform={(transform) => updateSelectedVisualEffects({ baseTransform: transform })}
           previewRatio={previewRatio}
@@ -2277,13 +2380,14 @@ export function App({ hostSession = null }) {
           applyAssetToTrack={applyAssetToTrack}
           addVisualOverlay={addVisualOverlay}
           visualOverlays={previewVisualOverlaysWithDepth}
-          timelineSelectedOverlayId={selectedTrack === "overlay" ? selectedVisualOverlayId : ""}
-          selectedVisualOverlayId={canvasVisualTarget === `overlay:${selectedVisualOverlayId}` ? selectedVisualOverlayId : ""}
+          timelineSelectedOverlayId={selectedTrack === "overlay" && previewVisualFocus === `timeline:${selectedVisualOverlayId}`
+            ? selectedVisualOverlayId : ""}
+          selectedVisualOverlayId={previewVisualFocus === `overlay:${selectedVisualOverlayId}` ? selectedVisualOverlayId : ""}
           onSelectVisualOverlay={(id) => {
             setSelectedVisualOverlayId(id);
             setSelectedVisualSegmentId("");
             selectTrackForInspector("overlay");
-            setCanvasVisualTarget(`overlay:${id}`);
+            setPreviewVisualFocus(`overlay:${id}`);
           }}
           onUpdateVisualOverlay={updateVisualOverlayById}
           visualOverlayMaskEditable={visualCanvasEditMode === "mask"}
@@ -2366,6 +2470,7 @@ export function App({ hostSession = null }) {
           currentSegmentIndex={currentSegmentIndex}
           captionTargetDuration={captionTargetDuration}
           updateCaptionSegmentText={updateCaptionSegmentText}
+          replaceAllCaptionText={replaceAllCaptionText}
           alignCaptionToAudio={alignCaptionToAudio}
           linkCaptionAudio={linkCaptionAudio}
           unlinkCaptionAudio={unlinkCaptionAudio}
@@ -2378,6 +2483,11 @@ export function App({ hostSession = null }) {
           sourceAudioBlob={sourceAudioBlob}
           sourceAudioLinked={sourceAudioLinked}
           generateCaptionsFromSourceAudio={generateCaptionsWhenIdle}
+          cancelAutomaticCaptions={generateCaptionsFromSourceAudio.cancel}
+          captionAudioTarget={selectedAudioToolTarget?.blob ? selectedAudioToolTarget
+            : !sourceAudioBlob && previewVisualSegment?.type === "video" && previewVisualSegment.blob
+              ? { ...previewVisualSegment, start: previewVisualRange?.start ?? 0 }
+              : null}
           isGeneratingCaptions={status === "captioning"}
           automaticCaptionProgress={status === "captioning" ? progress : 0}
           avatarPanelOpen={avatarPanelOpen}
@@ -2580,7 +2690,15 @@ export function App({ hostSession = null }) {
         generateImageCaption={autoEdit.generateImageCaption}
         extractVideoSourceAudio={extractVideoSourceAudio}
         generateCaptionsFromAudioClip={generateCaptionsWhenIdle}
-        separateAudioClipVocals={separateAudioClipVocals}
+        separateAudioClipVocals={(clip) => separateAudioClipVocals(clip, () => {
+          const mute = (items, patch) => items.map(item => item.id === clip.segmentId ? { ...item, ...patch } : item);
+          if (clip.track === "image") setVisualSegments(items => mute(items, { sourceAudioDisabled: true }));
+          if (clip.track === "overlay") setVisualOverlaySegments(items => mute(items, { muted: true }));
+          if (clip.track === "source") {
+            if (sourceAudioLinked) setVisualSegments(items => mute(items, { sourceAudioVolume: 0 }));
+            else setSourceAudioVolume(0);
+          }
+        })}
         audioProcessingBusy={vocalSeparationJob.running || status === "captioning"}
         setSelectedVisualSegmentId={setSelectedVisualSegmentId}
         seekTo={seekTo}
@@ -2598,6 +2716,21 @@ export function App({ hostSession = null }) {
         setSelectedSegmentId={setSelectedSegmentId}
         captionTargetDuration={captionTargetDuration}
         sourceAudioVolume={sourceAudioVolume}
+        onChangeAudioFade={(track, id, field, value) => {
+          checkpointHistory();
+          if (track === "source") {
+            if (sourceAudioLinked && id !== "source-audio") {
+              const key = field === "fadeIn" ? "sourceAudioFadeIn" : "sourceAudioFadeOut";
+              setVisualSegments(items => items.map(item => item.id === id ? { ...item, [key]: value } : item));
+            } else setSourceAudioFades(fades => ({ ...fades, [field]: value }));
+          } else if (track === "image" || track === "overlay") {
+            const update = track === "image" ? setVisualSegments : setVisualOverlaySegments;
+            update(items => items.map(item => item.id === id ? { ...item, [field]: value } : item));
+          } else if (track === "music") updateMusicSegment(id, { [field]: value });
+          else updateAudioSegment(id, { [field]: value });
+        }}
+        sourceAudioFades={sourceAudioFades}
+        audioFadeLanguage={activeLanguage}
         setSourceAudioVolume={setSourceAudioVolume}
         musicVolume={musicVolume}
         setMusicVolume={setMusicVolume}

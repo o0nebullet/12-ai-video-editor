@@ -2,6 +2,7 @@ import { LineArtPanel } from "./LineArtPanel.jsx";
 import { normalizeCaptionHighlightRanges, getCaptionKeywordRanges } from "../lib/captionKeywords.js";
 import { getCaptionKeywordCopy, getCaptionSelectionHighlightCopy, getCaptionVisualLinkCopy } from "../i18nCaptionEditing.js";
 import { CaptionGroupingControl } from "./CaptionGroupingControl.jsx";
+import { CaptionFindReplace, CaptionMatchText } from "./CaptionFindReplace.jsx";
 import { AudioInspectorTabs } from "./AudioInspectorTabs.jsx";
 import { AudioProcessingPanel } from "./AudioProcessingPanel.jsx";
 import { getAudioProcessingCopy } from "../i18nAudioProcessing.js";
@@ -61,7 +62,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { formatTime, getSegmentStartTime } from "../lib/timeline.js";
-import { decodeWaveform } from "../lib/media.js";
+import { AUDIO_FADE_FIELDS, formatAudioFadeDuration, getAudioFadeControl } from "../lib/audioFade.js";
+import { decodeWaveform, downloadBlob } from "../lib/media.js";
 import { AudioClipExportControl } from "./AudioClipExportControl.jsx";
 import { SilenceRemovalPanel } from "./SilenceRemovalPanel.jsx";
 import { cancelOpenVoiceTasks, convertVoiceBlob, extractVoiceEmbedding } from "../lib/openVoiceRuntime.js";
@@ -92,7 +94,8 @@ import {
   createVectorSelectionBody,
   updateVectorPart,
 } from "../lib/vectorDocument.js";
-import { MAX_SRT_FILE_BYTES, parseSrt } from "../lib/subtitles.js";
+import { MAX_SRT_FILE_BYTES, parseSrt, serializeSrt, serializeVtt } from "../lib/subtitles.js";
+import { findCaptionTextMatches, replaceCaptionText } from "../lib/captionFindReplace.js";
 import { AI_MUSIC_COPY, AiMusicGenerator, FavoriteVoicesPanel, HistoryPanel, MyVoicesPanel, VisualEffectsPanel, VoiceSynthesisPanel } from "./panels.jsx";
 import { SmartFramePanel } from "./SmartFramePanel.jsx";
 import { ClickRippleInspector, SubjectEffectsInspector } from "./SubjectEffectsPanel.jsx";
@@ -576,10 +579,13 @@ function CaptionContextPanel({
   currentSegmentIndex,
   captionTargetDuration,
   updateCaptionSegmentText,
+  replaceAllCaptionText,
   toggleCaptionSegmentHidden,
   deleteCaptionSegment,
   seekTo,
   sourceAudioBlob,
+  captionAudioTarget,
+  cancelAutomaticCaptions,
   generateCaptionsFromSourceAudio,
   isGeneratingCaptions,
   automaticCaptionProgress,
@@ -620,6 +626,20 @@ function CaptionContextPanel({
   const srtInputRef = useRef(null);
   const focusNewCaptionRef = useRef(false);
   const [pendingSrt, setPendingSrt] = useState(null);
+  const [isCaptionExportOpen, setIsCaptionExportOpen] = useState(false);
+  const [find, setFind] = useState({ query: "", replacement: "", matchCase: false });
+  const isSearching = Boolean(find.query) && captionSegments.length > 0;
+  const findMatches = useMemo(() => (isSearching
+    ? captionSegments.map((segment) => findCaptionTextMatches(segment.text, find.query, { matchCase: find.matchCase }))
+    : null), [captionSegments, find.matchCase, find.query, isSearching]);
+  const findSummary = useMemo(() => ({
+    matchCount: findMatches?.reduce((total, matches) => total + matches.length, 0) ?? 0,
+    captionCount: findMatches?.filter((matches) => matches.length).length ?? 0,
+  }), [findMatches]);
+  const canReplaceCaptions = useMemo(() => (
+    findSummary.matchCount > 0
+    && replaceCaptionText(captionSegments, find.query, find.replacement, { matchCase: find.matchCase }).captionCount > 0
+  ), [captionSegments, find, findSummary.matchCount]);
   const selectedIndex = Math.max(
     0,
     captionSegments.findIndex((segment) => segment.id === selectedCaptionSegment?.id),
@@ -715,11 +735,48 @@ function CaptionContextPanel({
     setPendingSrt(null);
   }
 
+  function openCaptionExport() {
+    if (!serializeSrt(captionSegments, captionTargetDuration)) {
+      window.alert(t("captionExportEmpty"));
+      return;
+    }
+    setIsCaptionExportOpen(true);
+  }
+
+  function downloadCaptionFile(format) {
+    const blob = format === "vtt"
+      ? new Blob([serializeVtt(captionSegments, captionTargetDuration)], { type: "text/vtt;charset=utf-8" })
+      : new Blob(["\uFEFF", serializeSrt(captionSegments, captionTargetDuration)], { type: "application/x-subrip;charset=utf-8" });
+    downloadBlob(blob, `captions.${format}`);
+    setIsCaptionExportOpen(false);
+  }
+
   return (
     <div className="caption-context-panel">
-      <label className="field-label" htmlFor="caption-context-input">
-        {t("captionScriptLabel", "字幕文案")}
-      </label>
+      <div className="caption-script-heading">
+        <label className="field-label" htmlFor="caption-context-input">{t("captionScriptLabel", "字幕文案")}</label>
+        <label className="caption-auto-switch" title={sourceAudioBlob || captionAudioTarget ? undefined : t("autoCaptionsNeedsSource")}>
+          <span>{t("autoCaptionsTitle")}</span>
+          {isGeneratingCaptions && <span className="caption-auto-progress">{Math.round(automaticCaptionProgress)}%</span>}
+          <span className="mini-switch">
+            <input type="checkbox" role="switch" aria-label={t("autoCaptionsTitle")}
+              checked={isGeneratingCaptions} disabled={!sourceAudioBlob && !captionAudioTarget && !isGeneratingCaptions}
+              onChange={event => {
+                if (event.target.checked) {
+                  const target = captionAudioTarget;
+                  void generateCaptionsFromSourceAudio({
+                    grouping: captionGrouping,
+                    append: captionSegments.length > 0,
+                    ...(target && { blob: target.compatibilityAudioBlob || target.blob, start: target.start,
+                      sourceStart: target.sourceStart, duration: target.duration }),
+                    keepCaptionPanel: true,
+                  });
+                } else cancelAutomaticCaptions();
+              }} />
+            <i />
+          </span>
+        </label>
+      </div>
       {selectedCaptionSegment ? (
         <div className="script-box caption-sync-box">
           <textarea
@@ -827,27 +884,8 @@ function CaptionContextPanel({
         </button>
       </div>
 
-      {!captionSegments.length ? (
-        <>
-          <CaptionGroupingControl value={captionGrouping} onChange={setCaptionGrouping} disabled={isGeneratingCaptions} t={t} />
-          <button
-            className="audio-entry-card caption-entry-card"
-            type="button"
-            disabled={!sourceAudioBlob || isGeneratingCaptions}
-            onClick={() => generateCaptionsFromSourceAudio({ grouping: captionGrouping })}
-          >
-            <ClosedCaptioning size={24} weight="duotone" />
-            <span>
-              <strong>{isGeneratingCaptions ? t("autoCaptionsRunning") : t("autoCaptionsTitle")}</strong>
-              <em>{sourceAudioBlob ? t("autoCaptionsDesc") : t("autoCaptionsNeedsSource")}</em>
-            </span>
-            {isGeneratingCaptions ? (
-              <span className="inline-progress" aria-hidden="true">
-                <span style={{ width: `${automaticCaptionProgress}%` }} />
-              </span>
-            ) : null}
-          </button>
-        </>
+      {!captionSegments.length && (sourceAudioBlob || captionAudioTarget) ? (
+        <CaptionGroupingControl value={captionGrouping} onChange={setCaptionGrouping} disabled={isGeneratingCaptions} t={t} />
       ) : null}
 
       <div className="caption-context-heading">
@@ -860,13 +898,17 @@ function CaptionContextPanel({
             <button className="caption-import-button" type="button" onClick={() => srtInputRef.current?.click()}>
               <UploadSimple size={14} />{t("importSrt")}
             </button>
+            <button className="caption-import-button caption-export-button" type="button" onClick={openCaptionExport}
+              title={t("exportSrt")} aria-label={t("exportSrt")}>
+              <DownloadSimple size={14} />
+            </button>
           </>
         ) : null}
         <input
           ref={srtInputRef}
           className="sr-only"
           type="file"
-          accept=".srt,application/x-subrip,text/plain"
+          accept=".srt,.vtt,application/x-subrip,text/vtt,text/plain"
           data-testid="srt-file-input"
           onChange={(event) => {
             handleSrtFile(event.target.files?.[0]);
@@ -887,9 +929,33 @@ function CaptionContextPanel({
           </section>
         </div>, document.body,
       ) : null}
-      <div className="caption-context-list">
+      {isCaptionExportOpen ? createPortal(
+        <div className="srt-import-backdrop" role="presentation">
+          <section className="srt-import-dialog" role="dialog" aria-modal="true" aria-label={t("captionExportTitle")}>
+            <strong>{t("captionExportTitle")}</strong>
+            <p>{t("captionExportDescription")}</p>
+            <div>
+              <button className="panel-secondary" type="button" onClick={() => setIsCaptionExportOpen(false)}>{t("cancel")}</button>
+              <button className="panel-secondary" type="button" onClick={() => downloadCaptionFile("vtt")}>WebVTT</button>
+              <button className="auto-edit-apply" type="button" onClick={() => downloadCaptionFile("srt")}>SRT</button>
+            </div>
+          </section>
+        </div>, document.body,
+      ) : null}
+      {captionSegments.length ? (
+        <CaptionFindReplace
+          t={t}
+          value={find}
+          onChange={(patch) => setFind((current) => ({ ...current, ...patch }))}
+          summary={findSummary}
+          canReplace={canReplaceCaptions}
+          locked={highlightDisabled}
+          onReplaceAll={() => replaceAllCaptionText(find.query, find.replacement, { matchCase: find.matchCase })}
+        />
+      ) : null}
+      <div className={`caption-context-list${isSearching ? " is-searching" : ""}`}>
         {captionSegments.length ? (
-          captionSegments.map((segment, index) => (
+          captionSegments.map((segment, index) => (findMatches && !findMatches[index].length ? null : (
             <button
               type="button"
               className={`${index === currentSegmentIndex ? "is-current" : ""} ${
@@ -901,12 +967,12 @@ function CaptionContextPanel({
                 seekTo(getSegmentStartTime(captionSegments, index, captionTargetDuration));
               }}
             >
-              <span>{segment.text}<small>{countCaptionSegmentOverrides(segment)
+              <span>{findMatches ? <CaptionMatchText text={segment.text} matches={findMatches[index]} /> : segment.text}<small>{countCaptionSegmentOverrides(segment)
                 ? t("captionAdjustedItems").replace("{count}", countCaptionSegmentOverrides(segment))
                 : t("captionFollowsDefaultStyle")}</small></span>
               <em>{formatTime(getSegmentStartTime(captionSegments, index, captionTargetDuration))}</em>
             </button>
-          ))
+          )))
         ) : (
           <div className="empty-state">{t("noCaptionSegments")}</div>
         )}
@@ -1056,14 +1122,14 @@ function AudioClipContextPanel({ t, language, visualAssociation, processingDisab
       </div> : null}
       {shownTab === "fade" && canFade ? <div className="audio-context-section audio-fade-section">
         <p>{t("audioFadeHint")}</p>
-        <label className="audio-property-slider">
-          <span><b>{t("fadeIn")}</b><em>{(segment.fadeIn ?? 0).toFixed(1)}s</em></span>
-          <input aria-label={t("fadeIn")} type="range" min="0" max={Math.min(3, segment.duration / 2)} step="0.1" value={segment.fadeIn ?? 0} onChange={(event) => updateAudioSegment(segment.id, { fadeIn: Number(event.target.value) })} />
-        </label>
-        <label className="audio-property-slider">
-          <span><b>{t("fadeOut")}</b><em>{(segment.fadeOut ?? 0).toFixed(1)}s</em></span>
-          <input aria-label={t("fadeOut")} type="range" min="0" max={Math.min(3, segment.duration / 2)} step="0.1" value={segment.fadeOut ?? 0} onChange={(event) => updateAudioSegment(segment.id, { fadeOut: Number(event.target.value) })} />
-        </label>
+        {AUDIO_FADE_FIELDS.map((field) => {
+          const { value, max, step, digits } = getAudioFadeControl(segment, field);
+          return <label className="audio-property-slider" key={field}>
+            <span><b>{t(field)}</b><em>{formatAudioFadeDuration(value, digits, language)}</em></span>
+            <input aria-label={t(field)} type="range" min="0" max={max} step={step} value={value}
+              onChange={(event) => updateAudioSegment(segment.id, { [field]: Number(event.target.value) })} />
+          </label>;
+        })}
       </div> : null}
       {shownTab === "spatial" && canSpatial ? <div className="audio-context-section audio-spatial-section">
         <p>{t("audioSpaceHint")}</p>
@@ -1482,6 +1548,7 @@ export function VoicePanel({
   currentSegmentIndex,
   captionTargetDuration,
   updateCaptionSegmentText,
+  replaceAllCaptionText,
   toggleCaptionSegmentHidden,
   deleteCaptionSegment,
   importCaptionSegments,
@@ -1491,6 +1558,8 @@ export function VoicePanel({
   sourceAudioBlob,
   sourceAudioLinked,
   generateCaptionsFromSourceAudio,
+  captionAudioTarget,
+  cancelAutomaticCaptions,
   isGeneratingCaptions,
   automaticCaptionProgress,
   avatarPanelOpen,
@@ -1888,6 +1957,7 @@ export function VoicePanel({
             currentSegmentIndex={currentSegmentIndex}
             captionTargetDuration={captionTargetDuration}
             updateCaptionSegmentText={updateCaptionSegmentText}
+            replaceAllCaptionText={replaceAllCaptionText}
             toggleCaptionSegmentHidden={toggleCaptionSegmentHidden}
             deleteCaptionSegment={deleteCaptionSegment}
             importCaptionSegments={importCaptionSegments}
@@ -1900,6 +1970,8 @@ export function VoicePanel({
             seekTo={seekTo}
             sourceAudioBlob={sourceAudioBlob}
             generateCaptionsFromSourceAudio={generateCaptionsFromSourceAudio}
+            captionAudioTarget={captionAudioTarget}
+            cancelAutomaticCaptions={cancelAutomaticCaptions}
             isGeneratingCaptions={isGeneratingCaptions}
             automaticCaptionProgress={automaticCaptionProgress}
           />
