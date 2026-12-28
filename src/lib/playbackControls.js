@@ -1,11 +1,15 @@
 import { MAX_TIMELINE_DURATION_SECONDS } from "../config/editor.js";
 import { getAudioSegmentPreviewVolume, getTimelineTrackLocalTime, isAudioSegmentAudible, isTimelineTimeInsideTrack, requestTimelineMediaPlay, setTimelineAudioGain } from "./editorRuntime.js";
-import { filterTimedSegmentsByLaneVisibility, getVisualSegmentIndexAtTime } from "./timeline.js";
+import { filterTimedSegmentsByLaneVisibility, getVisualTimelineIndexAtTime } from "./timeline.js";
 import { getLinkedSourceAudioState } from "./sourceAudioSync.js";
 import { getVisualPlaybackRateAtTime, getVisualSourceTime } from "./visualEffects.js";
 import { requestLatestVideoFrame } from "./videoFrameSync.js";
 import { normalizeTimelineMarkers } from "./timelineMarkers.js";
 import { createTimelineSnapGuide, findClosestTimelineSnap } from "./timelineSnap.js";
+
+// One preview update per display frame on a 60 Hz screen, with a small
+// tolerance for rAF jitter. Faster screens still coalesce pointer events.
+const SCRUB_PREVIEW_INTERVAL_MS = 15;
 
 export function createPlaybackControls(deps) {
   const isTrackAudible = (track) => deps.trackVisibility?.[track] !== false;
@@ -34,7 +38,7 @@ export function createPlaybackControls(deps) {
   const syncPreviewVideoTime = (timelineTime, { immediate = false } = {}) => {
     const video = deps.previewVideoRef.current;
     if (!video) return;
-    const index = getVisualSegmentIndexAtTime(deps.visualSegments, timelineTime);
+    const index = getVisualTimelineIndexAtTime(deps.visualTimeline, timelineTime);
     if (index < 0) return;
     const segment = deps.visualSegments[index];
     // When a seek crosses into another clip React will replace/update the
@@ -100,15 +104,15 @@ export function createPlaybackControls(deps) {
     seekRunningTrack(deps.musicRef.current, getMusicState(clamped), "music");
     if (shouldPlay) {
       const video = deps.previewVideoRef.current;
-      const index = getVisualSegmentIndexAtTime(deps.visualSegments, clamped);
+      const index = getVisualTimelineIndexAtTime(deps.visualTimeline, clamped);
       const segment = index >= 0 ? deps.visualSegments[index] : null;
       if (video && deps.previewVisualType === "video" && (!deps.previewVisualSegment?.id || segment?.id === deps.previewVisualSegment.id)) {
         requestTimelineMediaPlay(video);
       }
     }
   };
-  const getTimelineTimeFromClientX = (clientX) => {
-    const rect = deps.trackScrollRef.current?.getBoundingClientRect(); const duration = deps.timelineDurationRef.current;
+  const getTimelineTimeFromClientX = (clientX, rect = deps.trackScrollRef.current?.getBoundingClientRect()) => {
+    const duration = deps.timelineDurationRef.current;
     if (!rect || duration <= 0) return 0;
     return Math.max(0, Math.min(duration, ((clientX - rect.left) / Math.max(rect.width, 1)) * duration));
   };
@@ -136,8 +140,9 @@ export function createPlaybackControls(deps) {
     ]).filter((point) => point.time <= deps.timelineDurationRef.current);
     const commit = (immediate = false) => {
       pendingFrame = 0;
-      const time = getTimelineTimeFromClientX(latestClientX);
-      const width = deps.trackScrollRef.current?.getBoundingClientRect().width;
+      const rect = deps.trackScrollRef.current?.getBoundingClientRect() ?? null;
+      const time = getTimelineTimeFromClientX(latestClientX, rect);
+      const width = rect?.width;
       const snap = !bypassSnap && width > 0
         ? findClosestTimelineSnap(time, snapPoints, 10 / width * deps.timelineDurationRef.current) : null;
       if (snap?.time !== lastSnap?.time || snap?.edge !== lastSnap?.edge) {
@@ -145,8 +150,6 @@ export function createPlaybackControls(deps) {
         lastSnap = snap;
       }
       const targetTime = snap?.time ?? time;
-      const segment = getVisualSegmentIndexAtTime(deps.visualSegments, targetTime);
-      const now = performance.now();
       if (immediate) {
         seekTo(targetTime, { immediate: true, pause: true });
       } else {
@@ -154,7 +157,9 @@ export function createPlaybackControls(deps) {
         // The preview synchronizes from this committed time. Sending every
         // pointer position directly to the decoder can keep the compositor
         // waiting for a seek while React still shows an older clip.
-        if (segment !== lastUiSegment || now - lastUiUpdate >= 32) {
+        const segment = getVisualTimelineIndexAtTime(deps.visualTimeline, targetTime);
+        const now = performance.now();
+        if (segment !== lastUiSegment || now - lastUiUpdate >= SCRUB_PREVIEW_INTERVAL_MS) {
           deps.setCurrentTime(targetTime);
           lastUiUpdate = now;
           lastUiSegment = segment;
@@ -253,7 +258,8 @@ export function createPlaybackControls(deps) {
       const sourceState = getSourceState(timelineTime);
       source.currentTime = sourceState.sourceTime;
       source.playbackRate = sourceState.playbackRate;
-      setTimelineAudioGain(source, sourceState.segment?.volume ?? deps.sourceAudioVolume, deps.sourceAudioSpatialEffect, deps.sourceAudioSpatialAmount);
+      const clip = sourceState.segment || { start: deps.sourceAudioStart, duration: deps.sourceAudioDuration, ...deps.sourceAudioFades };
+      setTimelineAudioGain(source, getAudioSegmentPreviewVolume({ ...clip, volume: clip.volume ?? deps.sourceAudioVolume }, timelineTime), deps.sourceAudioSpatialEffect, deps.sourceAudioSpatialAmount);
       if ("preservesPitch" in source) source.preservesPitch = true;
       playIf(source, sourceState.active);
     }
