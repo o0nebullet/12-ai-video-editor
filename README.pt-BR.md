@@ -36,7 +36,7 @@ O usuário é o único responsável por quaisquer consequências legais decorren
 - **2026-11-09** — Adicionamos dois modelos rítmicos editáveis. Perspectiva 3D combina quatro faixas que abrem e fecham com 16 cartões de imagem sobre imagem substituíveis. Redemoinho de memórias monta um túnel de vitrais com fotos ou quadros dos 48 espaços e depois mostra as cenas completas. As rodas de cor no desktop agora têm uma parada RGB para conferir os níveis SDR após a correção. A exportação 4K offline carrega a mídia sob demanda e reduz o uso de memória ao gravar arquivos MP4 e MOV grandes.
 - **2026-11-08** — Na janela Substituir clipe, arraste as alças para ajustar cada extremidade ou arraste o trecho selecionado para movê-lo mantendo a duração e a velocidade de reprodução. O ícone de fechar fica centralizado no computador e no celular. O painel de propriedades acompanha o clipe selecionado na linha do tempo ou na prévia. Os ajustes de imagem sobre imagem ocupam a altura disponível e podem ser rolados. A prévia destaca o clipe visual selecionado, e losangos marcam os quadros-chave nas faixas de imagem e sobreposição. Os nomes das faixas VFX cabem na coluna, e a prévia dos efeitos fica mais leve ao arrastar o cursor da linha do tempo. Adicionamos Cartas giratórias, um modelo quadrado com abertura neon, dez cortes substituíveis e trilha sincronizada com o BPM. Arraste um losango em um clipe de imagem ou sobreposição para mudar o tempo do quadro-chave. Cada naipe das cartas giratórias pode mostrar uma foto ou um vídeo. Quatro modelos editáveis foram adicionados: sete painéis, filme neon, ondas concêntricas e máscaras em degraus. O WebMCP permite revisar e anexar modelos rítmicos, inspecionar efeitos da linha do tempo e configurar transições de máscara. A Skill do Timeline Studio descreve o fluxo.
 - **2026-11-07** — Adicionamos Modelos depois dos efeitos especiais. Insira suas imagens, vídeos e música opcional na montagem editável em três painéis e ajuste o tempo antes de adicionar à linha do tempo. A prévia de retícula e de vários painéis ficou mais fluida. As configurações do modelo ficam no painel direito, e a trilha integrada acompanha o BPM. Clique com o botão direito em um clipe principal ou sobreposto para substituí-lo por um trecho escolhido sem alterar sua posição nem duração. A prévia decodifica antes do corte o plano seguinte e os próximos clipes sobrepostos para suavizar a reprodução. A janela de substituição mostra miniaturas, uma barra horizontal quando há mais de quatro mídias e a velocidade necessária para ajustar o trecho selecionado.
-Consulte o [Roadmap](ROADMAP.md) para o trabalho planejado, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) para mudanças publicadas e [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) para tarefas e erros.
+Consulte o [Roadmap](ROADMAP.md) para o trabalho planejado, [Releases](https://github.com/o0nebullet/ai-video-editor/releases) para mudanças publicadas e [Issues](https://github.com/o0nebullet/ai-video-editor/issues) para tarefas e erros.
 
 ## O que ele pode produzir?
 
@@ -51,7 +51,7 @@ Explore exemplos reproduzíveis de antes e depois e receitas de edição:
 
 O Timeline Studio é um editor de vídeo com IA, local e executado no navegador. Ele combina uma linha do tempo multifaixa no estilo CapCut com narração por IA, legendas automáticas, visão computacional, avatares falantes e exportação offline determinística.
 
-[Abrir o editor](https://video-editor.ai-creator.top/) · [Ver a demonstração](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Abrir o editor](https://papaya-axolotl-9490bc.netlify.app/) · [Ver a demonstração](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ![Editor Timeline Studio](docs/screenshots/editor-timeline.png)
 
@@ -96,18 +96,18 @@ Adicione `--pin v1.0.8` para instalar a versão verificada em vez de acompanhar 
 - **Em seguida:** ampliar a paridade da renderização headless, os comandos WebMCP que podem ser revisados e o compartilhamento de modelos de projeto.
 - **Mais adiante:** adicionar revisão colaborativa, uma interface de extensões e mais modelos de IA verificados localmente.
 
-As prioridades são definidas em [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions).
+As prioridades são definidas em [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions).
 
 ## Procuramos ajuda
 
-Contribuições sobre mídia no navegador, WebCodecs, WebGPU/ONNX, UX da linha do tempo, localização, testes e documentação são bem-vindas. Relate bugs reproduzíveis em [Issues](https://github.com/MartinDelophy/ai-video-editor/issues), compartilhe ideias em [Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions) ou envie correções, testes, traduções e exemplos objetivos.
+Contribuições sobre mídia no navegador, WebCodecs, WebGPU/ONNX, UX da linha do tempo, localização, testes e documentação são bem-vindas. Relate bugs reproduzíveis em [Issues](https://github.com/o0nebullet/ai-video-editor/issues), compartilhe ideias em [Discussions](https://github.com/o0nebullet/ai-video-editor/discussions) ou envie correções, testes, traduções e exemplos objetivos.
 
 ## Início rápido
 
 Requer Node.js 20+ e um navegador Chromium moderno. WebGPU é recomendado.
 
 ```bash
-git clone https://github.com/MartinDelophy/ai-video-editor.git
+git clone https://github.com/o0nebullet/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -122,7 +122,7 @@ npm run check
 
 ## Apoio e feedback
 
-Se este projeto for útil para você, considere dar uma ⭐ Star. Se encontrar algum problema, [abra uma Issue](https://github.com/MartinDelophy/ai-video-editor/issues).
+Se este projeto for útil para você, considere dar uma ⭐ Star. Se encontrar algum problema, [abra uma Issue](https://github.com/o0nebullet/ai-video-editor/issues).
 
 Participe da nossa [comunidade no Discord](https://discord.gg/uq2uvUTBr) para tirar dúvidas, compartilhar feedback e conversar com outros usuários e colaboradores.
 

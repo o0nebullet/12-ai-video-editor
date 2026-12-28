@@ -36,7 +36,7 @@ Người dùng tự chịu mọi trách nhiệm pháp lý phát sinh từ việc
 - **2026-11-09** — Thêm hai mẫu cắt theo nhịp có thể chỉnh sửa. Mẫu phối cảnh 3D có bốn dải mở khép và 16 thẻ hình trong hình có thể thay riêng. Vòng xoáy ký ức ghép ảnh hoặc khung hình từ 48 ô thành đường hầm kính màu trước khi chiếu từng cảnh đầy đủ. Bánh xe màu trên máy tính có dạng sóng RGB để kiểm tra mức SDR sau khi chỉnh màu. Xuất 4K ngoại tuyến tải tư liệu khi cần và giảm áp lực bộ nhớ khi ghi tệp MP4 và MOV lớn.
 - **2026-11-08** — Trong hộp thoại thay thế đoạn, kéo hai tay nắm để chỉnh riêng điểm đầu và điểm cuối, hoặc kéo vùng đã chọn để dời cả đoạn mà vẫn giữ nguyên thời lượng và tốc độ phát. Biểu tượng đóng nằm giữa nút trên máy tính và điện thoại. Bảng thuộc tính hiển thị đoạn đã chọn trên dòng thời gian hoặc trong bản xem trước. Phần cài đặt hình trong hình dùng hết chiều cao còn lại và có thể cuộn. Bản xem trước viền sáng đoạn hình đã chọn, còn hình thoi đánh dấu các khung hình chính. Tên rãnh kỹ xảo nằm gọn trong cột và hiệu ứng xem trước được xử lý nhẹ hơn khi kéo đầu phát. Thêm mẫu vuông Bài xoay theo nhịp với mở đầu neon, mười đoạn có thể thay và nhạc khớp BPM. Kéo hình thoi trên đoạn hình hoặc hình trong hình để đổi thời điểm khung hình chính. Mỗi chất bài xoay có thể dùng ảnh hoặc video riêng. Thêm bốn mẫu chỉnh sửa được: mở đầu bảy ô, phim neon, gợn sóng đồng tâm và mặt nạ so le. WebMCP hỗ trợ xem trước và nối mẫu theo nhịp, kiểm tra hiệu ứng trên dòng thời gian và đặt chuyển cảnh bằng mặt nạ. Timeline Studio Skill đã có hướng dẫn.
 - **2026-11-07** — Thêm mục Mẫu dựng sau Hiệu ứng đặc biệt. Dùng ảnh, video và nhạc tùy chọn trong mẫu ba khung, rồi chỉnh nhịp trước khi thêm vào dòng thời gian có thể chỉnh sửa. Xem trước lưới tram và nhiều khung mượt hơn. Cài đặt mẫu nằm ở bảng bên phải và nhạc tích hợp bám theo BPM. Nhấp chuột phải vào clip chính hoặc clip hình trong hình để thay bằng một đoạn nguồn đã chọn mà vẫn giữ vị trí và thời lượng. Bản xem trước giải mã sớm cảnh kế tiếp và các clip hình trong hình sắp xuất hiện để chuyển cảnh mượt hơn. Hộp thoại thay clip hiển thị hình thu nhỏ, thanh cuộn ngang khi có hơn bốn tư liệu và tốc độ cần thiết để khớp đoạn nguồn đã chọn.
-Xem [Roadmap](ROADMAP.md) cho công việc dự kiến, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) cho thay đổi đã phát hành và [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) cho nhiệm vụ và lỗi.
+Xem [Roadmap](ROADMAP.md) cho công việc dự kiến, [Releases](https://github.com/o0nebullet/ai-video-editor/releases) cho thay đổi đã phát hành và [Issues](https://github.com/o0nebullet/ai-video-editor/issues) cho nhiệm vụ và lỗi.
 
 ## Có thể tạo ra những gì?
 
@@ -51,7 +51,7 @@ Khám phá các ví dụ trước/sau có thể tái lập và công thức biê
 
 Timeline Studio là trình chỉnh sửa video AI ưu tiên xử lý cục bộ và chạy trong trình duyệt. Ứng dụng kết hợp dòng thời gian nhiều rãnh kiểu CapCut với lồng tiếng AI, phụ đề tự động, công cụ thị giác, avatar biết nói và quy trình xuất ngoại tuyến xác định.
 
-[Mở trình chỉnh sửa](https://video-editor.ai-creator.top/) · [Xem bản demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Mở trình chỉnh sửa](https://papaya-axolotl-9490bc.netlify.app/) · [Xem bản demo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ![Trình chỉnh sửa Timeline Studio](docs/screenshots/editor-timeline.png)
 
@@ -96,18 +96,18 @@ Thêm `--pin v1.0.8` để cài bản phát hành đã được kiểm chứng t
 - **Tiếp theo:** mở rộng tính tương đương giữa kết xuất headless và trình duyệt, các lệnh WebMCP có thể xem xét và việc chia sẻ mẫu dự án.
 - **Sau này:** bổ sung quy trình đánh giá cộng tác, giao diện tiện ích mở rộng và thêm các mô hình AI được xác minh cục bộ.
 
-Các ưu tiên được thảo luận tại [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions).
+Các ưu tiên được thảo luận tại [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions).
 
 ## Cần sự đóng góp
 
-Chúng tôi hoan nghênh đóng góp về phương tiện trong trình duyệt, WebCodecs, WebGPU/ONNX, UX dòng thời gian, bản địa hóa, kiểm thử và tài liệu. Hãy báo lỗi có thể tái hiện trong [Issues](https://github.com/MartinDelophy/ai-video-editor/issues), chia sẻ ý tưởng tại [Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions), hoặc gửi các bản sửa lỗi, kiểm thử, bản dịch và ví dụ có phạm vi rõ ràng. Xem chi tiết trong [Hướng dẫn đóng góp bằng tiếng Việt](CONTRIBUTING.vi.md).
+Chúng tôi hoan nghênh đóng góp về phương tiện trong trình duyệt, WebCodecs, WebGPU/ONNX, UX dòng thời gian, bản địa hóa, kiểm thử và tài liệu. Hãy báo lỗi có thể tái hiện trong [Issues](https://github.com/o0nebullet/ai-video-editor/issues), chia sẻ ý tưởng tại [Discussions](https://github.com/o0nebullet/ai-video-editor/discussions), hoặc gửi các bản sửa lỗi, kiểm thử, bản dịch và ví dụ có phạm vi rõ ràng. Xem chi tiết trong [Hướng dẫn đóng góp bằng tiếng Việt](CONTRIBUTING.vi.md).
 
 ## Khởi động nhanh
 
 Yêu cầu Node.js 20+ và trình duyệt Chromium hiện đại. Khuyến nghị WebGPU.
 
 ```bash
-git clone https://github.com/MartinDelophy/ai-video-editor.git
+git clone https://github.com/o0nebullet/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -122,7 +122,7 @@ npm run check
 
 ## Hỗ trợ và phản hồi
 
-Nếu dự án này hữu ích với bạn, hãy cân nhắc tặng dự án một ⭐ Star. Nếu gặp vấn đề, vui lòng [mở một Issue](https://github.com/MartinDelophy/ai-video-editor/issues).
+Nếu dự án này hữu ích với bạn, hãy cân nhắc tặng dự án một ⭐ Star. Nếu gặp vấn đề, vui lòng [mở một Issue](https://github.com/o0nebullet/ai-video-editor/issues).
 
 Hãy tham gia [cộng đồng Discord](https://discord.gg/uq2uvUTBr) để đặt câu hỏi, chia sẻ phản hồi và kết nối với những người dùng cũng như cộng tác viên khác.
 

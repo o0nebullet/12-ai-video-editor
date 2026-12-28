@@ -2,7 +2,7 @@
 
 **English** | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://papaya-axolotl-9490bc.netlify.app/)
 [![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
@@ -47,7 +47,7 @@ Users are solely responsible for any legal liability arising from violations of 
 - **2026-11-09** — Added two editable beat templates. 3D Perspective Beats uses four opening strips and 16 independently replaceable picture-in-picture cards. Memory Vortex Beats assembles a stained-glass tunnel from the 48 slots’ photos or video stills, then plays those shots in full. Desktop Color Wheels now includes an RGB parade for checking graded SDR levels. Offline 4K export loads active media on demand and reduces memory pressure when writing large MP4 and MOV files.
 - **2026-11-08** — Drag either handle in the Replace Clip dialog to adjust its source boundary, or drag the selected range to move it without changing its length or playback speed. The close icon stays centered on desktop and mobile. The properties panel follows the selected clip in the timeline and preview, and picture-in-picture settings scroll through the available panel height. Visual clip selections are outlined in the preview, and diamonds mark keyframe times on Visuals and Overlay clips. VFX lane labels fit the sidebar, and dragging the playhead uses a lighter effects preview. Added Spinning Cards, an editable square template with a four-suit neon intro, ten replaceable beat cuts and a tempo-matched soundtrack. Drag a diamond on a Visuals or Overlay clip to retime that keyframe. Spinning Cards can now display photos or video on each rotating suit. Four new editable templates add a seven-panel intro, neon film orbit, concentric ripple cuts, and staggered mask cuts. WebMCP can now preview and append beat templates, inspect timeline effects, and set mask transitions. The Timeline Studio Skill documents the workflow.
 - **2026-11-07** — Added a Templates workspace after Special Effects. Use your own pictures, video and optional music in the editable three-panel montage, and set its tempo before adding it to the timeline. Halftone and multi-panel preview now play more smoothly. The template settings are in the right inspector, with a built-in soundtrack that follows the BPM. Right-click a main or picture-in-picture clip to replace it with a selected range from another source while keeping its timeline timing. Preview decodes the next shot and upcoming picture-in-picture clips ahead of their cuts for smoother playback. The replacement dialog shows thumbnail cards, a custom horizontal scrollbar for more than four assets, and the playback rate needed to fit the selected source range.
-See the public [Roadmap](ROADMAP.md) for planned work, [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) for shipped changes, and [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) for focused tasks and bugs.
+See the public [Roadmap](ROADMAP.md) for planned work, [Releases](https://github.com/o0nebullet/ai-video-editor/releases) for shipped changes, and [Issues](https://github.com/o0nebullet/ai-video-editor/issues) for focused tasks and bugs.
 
 ## What can it produce?
 
@@ -62,7 +62,7 @@ Explore reproducible before/after examples and editing recipes:
 
 Timeline Studio is a local-first AI video editor that runs in the browser. It combines a CapCut-style multi-track timeline with WebGPU AI music and repair, multilingual voiceovers, automatic captions, talking-avatar generation, and deterministic offline export.
 
-[Open the editor](https://video-editor.ai-creator.top/) · [Watch on YouTube](https://youtu.be/bqKhpPPa-qo) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Open the editor](https://papaya-axolotl-9490bc.netlify.app/) · [Watch on YouTube](https://youtu.be/bqKhpPPa-qo) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ## Video demo
 
@@ -176,14 +176,14 @@ gh skill preview MartinDelophy/ai-video-editor edit-timeline-studio
 - **Next:** expand headless render parity and the reviewed browser WebMCP command subset.
 - **Later:** add collaborative review workflows, a plugin extension surface, and more locally verified AI models.
 
-Roadmap priorities are shaped in [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions). Feature requests and real-world workflow feedback are welcome.
+Roadmap priorities are shaped in [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions). Feature requests and real-world workflow feedback are welcome.
 
 ## Help wanted
 
 Timeline Studio is looking for contributors interested in browser media, WebCodecs, WebGPU/ONNX, timeline UX, localization, testing, and documentation.
 
-- Try the [live editor](https://video-editor.ai-creator.top/) and report reproducible bugs in [Issues](https://github.com/MartinDelophy/ai-video-editor/issues).
-- Join [Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions) to propose features, share projects, or help prioritize the roadmap.
+- Try the [live editor](https://papaya-axolotl-9490bc.netlify.app/) and report reproducible bugs in [Issues](https://github.com/o0nebullet/ai-video-editor/issues).
+- Join [Discussions](https://github.com/o0nebullet/ai-video-editor/discussions) to propose features, share projects, or help prioritize the roadmap.
 - Read the [contribution guide](CONTRIBUTING.md) for setup, validation, and first-contribution guidance.
 - Contributions of focused fixes, tests, translations, documentation, and example projects are especially useful.
 
@@ -192,7 +192,7 @@ Timeline Studio is looking for contributors interested in browser media, WebCode
 Requirements: Node.js 20+ and a modern Chromium browser. WebGPU is recommended for the heaviest AI workflows.
 
 ```bash
-git clone https://github.com/MartinDelophy/ai-video-editor.git
+git clone https://github.com/o0nebullet/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -223,7 +223,7 @@ npx netlify-cli deploy --prod --dir=dist
 
 ## Support and feedback
 
-If this project helps you, please consider giving it a ⭐ Star. If you encounter a problem, please [open an Issue](https://github.com/MartinDelophy/ai-video-editor/issues).
+If this project helps you, please consider giving it a ⭐ Star. If you encounter a problem, please [open an Issue](https://github.com/o0nebullet/ai-video-editor/issues).
 
 Join our [Discord community](https://discord.gg/uq2uvUTBr) to ask questions, share feedback, and connect with other users and contributors.
 

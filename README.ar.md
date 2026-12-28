@@ -4,7 +4,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | **العربية**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Timeline_Studio-35ead9?style=flat-square)](https://papaya-axolotl-9490bc.netlify.app/)
 [![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
@@ -49,7 +49,7 @@
 - **2026-11-09** — أُضيف قالبا إيقاع قابلان للتعديل. يستخدم 3D Perspective Beats أربع شرائط افتتاحية و16 بطاقة صورة داخل صورة قابلة للاستبدال بشكل مستقل. يجمع Memory Vortex Beats نفقًا من الزجاج الملوّن من الصور أو اللقطات الثابتة للفيديو في الـ 48 خانة، ثم يعرض تلك اللقطات بالكامل. تتضمن عجلات الألوان على سطح المكتب الآن مخطط RGB parade للتحقق من مستويات SDR بعد التدرج اللوني. يقوم تصدير 4K غير الآني (offline) بتحميل الوسائط النشطة عند الطلب ويقلل الضغط على الذاكرة عند كتابة ملفات MP4 و MOV الكبيرة.
 - **2026-11-08** — اسحب أي مقبض في نافذة استبدال المقطع لضبط حدود مصدره، أو اسحب النطاق المحدد لنقله دون تغيير طوله أو سرعة تشغيله. تبقى أيقونة الإغلاق في المنتصف على سطح المكتب والهاتف المحمول. تتبع لوحة الخصائص المقطع المحدد في الخط الزمني والمعاينة، وتتمرر إعدادات الصورة داخل الصورة عبر ارتفاع اللوحة المتاح. تُبرز التحديدات البصرية للمقاطع في المعاينة، وتحدد الماسات أوقات الإطارات المفتاحية على مقاطع Visuals و Overlay. تتناسب تسميات مسارات VFX مع الشريط الجانبي، ويستخدم سحب مؤشر التشغيل معاينة تأثيرات أخف. أُضيف Spinning Cards، وهو قالب مربع قابل للتعديل مع مقدمة نيون بأربعة رموز، وعشر قطع إيقاعية قابلة للاستبدال، وموسيقى مصاحبة مطابقة للإيقاع. اسحب ماسة على مقطع Visuals أو Overlay لإعادة توقيت ذلك الإطار المفتاحي. يمكن لـ Spinning Cards الآن عرض الصور أو الفيديو على كل رمز دوّار. وتضيف أربعة قوالب جديدة قابلة للتعديل مقدمةً من سبع لوحات، ومدار فيلم نيون، وقطعات تموجات متحدة المركز، وقطعات أقنعة متعاقبة. يمكن لـ WebMCP الآن معاينة وإضافة قوالب الإيقاع، وفحص تأثيرات الخط الزمني، وإعداد انتقالات الأقنعة. توثّق مهارة Timeline Studio سير العمل.
 - **2026-11-07** — أُضيفت مساحة عمل للقوالب بعد المؤثرات الخاصة. استخدم صورك ومقاطع الفيديو والموسيقى الاختيارية في المونتاج القابل للتعديل بثلاث لوحات، واضبط إيقاعه قبل إضافته إلى الخط الزمني. أصبح تشغيل معاينة Halftone واللوحات المتعددة أكثر سلاسة. توجد إعدادات القالب في الفاحص الأيمن، مع موسيقى مصاحبة مدمجة تتبع معدل BPM. انقر بزر الماوس الأيمن على مقطع رئيسي أو صورة داخل صورة لاستبداله بنطاق محدد من مصدر آخر مع الحفاظ على توقيته في الخط الزمني. تقوم المعاينة بفك ترميز اللقطة التالية ومقاطع الصورة داخل الصورة القادمة قبل نقاط القطع لضمان تشغيل أكثر سلاسة. تعرض نافذة الاستبدال بطاقات مصغرة، وشريط تمرير أفقي مخصص لأكثر من أربعة أصول، ومعدل التشغيل المطلوب لملاءمة النطاق المحدد للمصدر.
-راجع [خارطة الطريق](ROADMAP.md) العامة للأعمال المخطط لها، و[الإصدارات](https://github.com/MartinDelophy/ai-video-editor/releases) للتغييرات المنشورة، و[المشكلات](https://github.com/MartinDelophy/ai-video-editor/issues) للمهام المحددة والأخطاء.
+راجع [خارطة الطريق](ROADMAP.md) العامة للأعمال المخطط لها، و[الإصدارات](https://github.com/o0nebullet/ai-video-editor/releases) للتغييرات المنشورة، و[المشكلات](https://github.com/o0nebullet/ai-video-editor/issues) للمهام المحددة والأخطاء.
 
 ## ماذا يمكنه إنتاجه؟
 
@@ -64,7 +64,7 @@
 
 Timeline Studio هو محرر فيديو بالذكاء الاصطناعي يعطي الأولوية للمعالجة المحلية ويعمل في المتصفح. يجمع بين خط زمني متعدد المسارات على طراز CapCut مع موسيقى وإصلاح بالذكاء الاصطناعي عبر WebGPU، وتعليقات صوتية متعددة اللغات، وترجمات تلقائية، وتوليد أفاتار ناطق، وتصدير غير آني (offline) حتمي.
 
-[افتح المحرر](https://video-editor.ai-creator.top/) · [شاهد على YouTube](https://youtu.be/bqKhpPPa-qo) · [مساحة Hugging Face](https://huggingface.co/spaces/haixin/timeline-studio)
+[افتح المحرر](https://papaya-axolotl-9490bc.netlify.app/) · [شاهد على YouTube](https://youtu.be/bqKhpPPa-qo) · [مساحة Hugging Face](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ## عرض مرئي
 
@@ -178,14 +178,14 @@ gh skill preview MartinDelophy/ai-video-editor edit-timeline-studio
 - **القادم:** توسيع تكافؤ العرض الخالي من الواجهة (headless) والمجموعة الفرعية المُراجَعة لأوامر WebMCP للمتصفح.
 - **لاحقاً:** إضافة سير عمل مراجعة تعاونية، وواجهة لتوسيع الإضافات (plugins)، ونماذج ذكاء اصطناعي محلية مُتحقق منها أكثر.
 
-تُشكَّل أولويات خارطة الطريق في [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions). نرحب بطلبات الميزات وملاحظات سير العمل الواقعية.
+تُشكَّل أولويات خارطة الطريق في [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions). نرحب بطلبات الميزات وملاحظات سير العمل الواقعية.
 
 ## مطلوب مساعدة
 
 يبحث Timeline Studio عن مساهمين مهتمين بوسائط المتصفح، وWebCodecs، وWebGPU/ONNX، وتجربة استخدام الخط الزمني، والتوطين، والاختبار، والتوثيق.
 
-- جرّب [المحرر المباشر](https://video-editor.ai-creator.top/) وأبلغ عن الأخطاء القابلة للتكرار في [Issues](https://github.com/MartinDelophy/ai-video-editor/issues).
-- انضم إلى [النقاشات (Discussions)](https://github.com/MartinDelophy/ai-video-editor/discussions) لاقتراح ميزات، أو مشاركة المشاريع، أو المساعدة في تحديد أولويات خارطة الطريق.
+- جرّب [المحرر المباشر](https://papaya-axolotl-9490bc.netlify.app/) وأبلغ عن الأخطاء القابلة للتكرار في [Issues](https://github.com/o0nebullet/ai-video-editor/issues).
+- انضم إلى [النقاشات (Discussions)](https://github.com/o0nebullet/ai-video-editor/discussions) لاقتراح ميزات، أو مشاركة المشاريع، أو المساعدة في تحديد أولويات خارطة الطريق.
 - اقرأ [دليل المساهمة](CONTRIBUTING.md) للحصول على إرشادات الإعداد والتحقق والمساهمة الأولى.
 - تُعدّ المساهمات بإصلاحات مركزة، واختبارات، وترجمات، وتوثيق، ومشاريع أمثلة مفيدة بشكل خاص.
 
@@ -194,7 +194,7 @@ gh skill preview MartinDelophy/ai-video-editor edit-timeline-studio
 المتطلبات: Node.js 20+ ومتصفح Chromium حديث. يُنصح باستخدام WebGPU لأثقل مهام الذكاء الاصطناعي.
 
 ```bash
-git clone https://github.com/MartinDelophy/ai-video-editor.git
+git clone https://github.com/o0nebullet/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -225,7 +225,7 @@ npx netlify-cli deploy --prod --dir=dist
 
 ## الدعم والملاحظات
 
-إذا كان هذا المشروع مفيدًا لك، فيرجى النظر في منحه ⭐ نجمة. إذا واجهت مشكلة، فيرجى [فتح بلاغ في Issues](https://github.com/MartinDelophy/ai-video-editor/issues).
+إذا كان هذا المشروع مفيدًا لك، فيرجى النظر في منحه ⭐ نجمة. إذا واجهت مشكلة، فيرجى [فتح بلاغ في Issues](https://github.com/o0nebullet/ai-video-editor/issues).
 
 انضم إلى [مجتمع Discord](https://discord.gg/uq2uvUTBr) لدينا لطرح الأسئلة، ومشاركة الملاحظات، والتواصل مع المستخدمين والمساهمين الآخرين.
 

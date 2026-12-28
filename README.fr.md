@@ -36,7 +36,7 @@ L’utilisateur assume seul toute responsabilité juridique découlant du non-re
 - **2026-11-09** — Deux modèles rythmiques modifiables font leur arrivée. Perspective 3D combine quatre ouvertures en bande et 16 cartes en incrustation remplaçables. Tourbillon de souvenirs assemble les photos ou images vidéo des 48 emplacements en un tunnel de vitraux avant de montrer les plans entiers. Les roues chromatiques sur ordinateur intègrent une parade RVB pour contrôler les niveaux SDR après étalonnage. L’exportation 4K hors ligne charge les médias à la demande et réduit la pression sur la mémoire pour les gros fichiers MP4 et MOV.
 - **2026-11-08** — Dans la fenêtre Remplacer le clip, faites glisser les poignées pour ajuster chaque extrémité, ou la plage sélectionnée pour la déplacer en conservant sa durée et sa vitesse de lecture. L’icône de fermeture est centrée sur ordinateur et mobile. Le panneau des propriétés suit le clip sélectionné dans la timeline ou l’aperçu. Les réglages d’incrustation occupent la hauteur disponible et défilent. L’aperçu met en évidence le clip visuel sélectionné et des losanges repèrent ses images clés. Les noms des pistes VFX tiennent dans la colonne et l’aperçu des effets est allégé pendant le déplacement de la tête de lecture. Ajout de Cartes tournantes, un modèle carré avec une intro néon, dix plans remplaçables et une musique calée sur le tempo. Faites glisser un losange sur un clip visuel ou incrusté pour déplacer son image clé dans le temps. Chaque enseigne des cartes tournantes accepte une photo ou une vidéo. Quatre modèles modifiables ont été ajoutés : sept volets, pellicule néon, ondulations concentriques et masques décalés. WebMCP permet de vérifier et d’ajouter des modèles rythmiques, d’inspecter les effets et de régler les transitions par masque. La Skill Timeline Studio décrit la procédure.
 - **2026-11-07** — Ajout de l’espace Modèles après les effets spéciaux. Insérez vos images, vidéos et une musique facultative dans le montage à trois panneaux, puis réglez le tempo avant de l’ajouter à la timeline. L’aperçu de la trame et des panneaux est plus fluide. Les réglages du modèle sont à droite, avec une musique intégrée calée sur le BPM. Un clic droit sur un clip principal ou incrusté permet de le remplacer par un intervalle choisi sans modifier sa position ni sa durée. L’aperçu décode à l’avance le plan suivant et les incrustations à venir pour fluidifier les coupes. La fenêtre de remplacement affiche des vignettes, une barre horizontale au-delà de quatre médias et la vitesse requise pour ajuster la plage choisie.
-Consultez la [Roadmap](ROADMAP.md) pour les travaux prévus, les [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) pour les changements publiés et les [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) pour les tâches et anomalies.
+Consultez la [Roadmap](ROADMAP.md) pour les travaux prévus, les [Releases](https://github.com/o0nebullet/ai-video-editor/releases) pour les changements publiés et les [Issues](https://github.com/o0nebullet/ai-video-editor/issues) pour les tâches et anomalies.
 
 ## Que peut-il produire ?
 
@@ -51,7 +51,7 @@ Découvrez des exemples avant/après reproductibles et des recettes de montage :
 
 Timeline Studio est un éditeur vidéo IA local qui fonctionne dans le navigateur. Il associe une timeline multipiste inspirée de CapCut à la synthèse vocale, aux sous-titres automatiques, aux outils de vision, aux avatars parlants et à un export hors ligne déterministe.
 
-[Ouvrir l’éditeur](https://video-editor.ai-creator.top/) · [Voir la démo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[Ouvrir l’éditeur](https://papaya-axolotl-9490bc.netlify.app/) · [Voir la démo](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ![Éditeur Timeline Studio](docs/screenshots/editor-timeline.png)
 
@@ -96,18 +96,18 @@ Ajoutez `--pin v1.0.8` pour installer la version vérifiée plutôt que de suivr
 - **Ensuite :** étendre la parité du rendu headless, les commandes WebMCP vérifiables et le partage de modèles de projet.
 - **Plus tard :** ajouter la révision collaborative, une interface d’extension et davantage de modèles IA validés localement.
 
-Les priorités sont discutées dans [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions).
+Les priorités sont discutées dans [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions).
 
 ## Contributions recherchées
 
-Nous recherchons de l’aide sur les médias web, WebCodecs, WebGPU/ONNX, l’UX de la timeline, la localisation, les tests et la documentation. Signalez les bugs reproductibles dans [Issues](https://github.com/MartinDelophy/ai-video-editor/issues), partagez vos idées dans [Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions), ou proposez des correctifs, tests, traductions et exemples ciblés.
+Nous recherchons de l’aide sur les médias web, WebCodecs, WebGPU/ONNX, l’UX de la timeline, la localisation, les tests et la documentation. Signalez les bugs reproductibles dans [Issues](https://github.com/o0nebullet/ai-video-editor/issues), partagez vos idées dans [Discussions](https://github.com/o0nebullet/ai-video-editor/discussions), ou proposez des correctifs, tests, traductions et exemples ciblés.
 
 ## Démarrage rapide
 
 Node.js 20+ et un navigateur Chromium récent sont requis. WebGPU est recommandé.
 
 ```bash
-git clone https://github.com/MartinDelophy/ai-video-editor.git
+git clone https://github.com/o0nebullet/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -122,7 +122,7 @@ npm run check
 
 ## Soutien et retours
 
-Si ce projet vous est utile, n'hésitez pas à lui attribuer une ⭐ Star. Si vous rencontrez un problème, [ouvrez une Issue](https://github.com/MartinDelophy/ai-video-editor/issues).
+Si ce projet vous est utile, n'hésitez pas à lui attribuer une ⭐ Star. Si vous rencontrez un problème, [ouvrez une Issue](https://github.com/o0nebullet/ai-video-editor/issues).
 
 Rejoignez notre [communauté Discord](https://discord.gg/uq2uvUTBr) pour poser des questions, partager vos retours et échanger avec d’autres utilisateurs et contributeurs.
 
