@@ -16,6 +16,57 @@ const MOTIONS = [
   ["responsive", "灵敏", "快速响应运动"],
 ];
 
+function boxStyle(box) {
+  if (!box) return null;
+  const xMin = Number(box.xMin ?? box.xmin);
+  const yMin = Number(box.yMin ?? box.ymin);
+  const xMax = Number(box.xMax ?? box.xmax);
+  const yMax = Number(box.yMax ?? box.ymax);
+  if (![xMin, yMin, xMax, yMax].every(Number.isFinite)) return null;
+  return {
+    left: `${xMin * 100}%`,
+    top: `${yMin * 100}%`,
+    width: `${Math.max(0, xMax - xMin) * 100}%`,
+    height: `${Math.max(0, yMax - yMin) * 100}%`,
+  };
+}
+
+function DetectionOverlay({ t, smartFrame }) {
+  const segment = smartFrame?.segment;
+  const record = smartFrame?.draft || smartFrame?.applied;
+  const track = smartFrame?.analysisTrack || record?.analysisTrack;
+  const sample = (track?.samples || []).find((item) => item?.subject?.box) || track?.samples?.[0];
+  const subject = sample?.subject;
+  const crop = record?.cropKeyframes?.[0];
+  const sourceSize = track?.sourceSize || record?.sourceSize || {};
+  const aspect = Math.max(0.2, Math.min(3, (Number(sourceSize.width) || 16) / (Number(sourceSize.height) || 9)));
+  const src = typeof segment?.src === "string" ? segment.src : "";
+  return (
+    <div className="smart-frame-overlay" style={{ aspectRatio: `${aspect}` }}>
+      {src && segment?.type === "image" ? <img src={src} alt="" /> : null}
+      {src && segment?.type === "video" ? (
+        <video src={`${src}#t=${Math.max(0, Number(segment.sourceStart) || 0)}`} muted preload="metadata" playsInline />
+      ) : null}
+      {crop ? (
+        <i
+          className="is-crop"
+          style={{
+            left: `${crop.x * 100}%`,
+            top: `${crop.y * 100}%`,
+            width: `${crop.width * 100}%`,
+            height: `${crop.height * 100}%`,
+          }}
+        />
+      ) : null}
+      {subject?.box ? <i className="is-subject" style={boxStyle(subject.box)} /> : null}
+      {subject?.face ? <i className="is-face" style={boxStyle(subject.face)} /> : null}
+      <span className="smart-frame-overlay-legend">
+        {t("smartFrameOverlayLegend", "Vàng: mặt · Xanh: chủ thể · Trắng đứt: khung cắt")}
+      </span>
+    </div>
+  );
+}
+
 export function SmartFramePanel({ t, smartFrame }) {
   const segment = smartFrame?.segment;
   const job = smartFrame?.job || {};
@@ -94,6 +145,31 @@ export function SmartFramePanel({ t, smartFrame }) {
             />
           </label>
 
+          <div className="smart-frame-section-heading">
+            <strong>{t("smartFramePersonDetection", "Nhận diện nhân vật")}</strong>
+            <span>{t("smartFramePersonDetectionHint", "Nhận diện mặt/người ngay trong trình duyệt, không tải ảnh lên máy chủ")}</span>
+          </div>
+          <div className="smart-frame-toggles">
+            <label>
+              <input
+                type="checkbox"
+                checked={smartFrame.settings.personDetection !== false}
+                disabled={job.running}
+                onChange={(event) => smartFrame.setSettings({ personDetection: event.target.checked })}
+              />
+              <span>{t("smartFramePersonDetectionOn", "Bật nhận diện mặt/người, giữ đầu trong vùng an toàn")}</span>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={smartFrame.settings.showOverlay !== false}
+                disabled={job.running}
+                onChange={(event) => smartFrame.setSettings({ showOverlay: event.target.checked })}
+              />
+              <span>{t("smartFrameShowOverlay", "Hiện khung mặt/chủ thể đã nhận diện")}</span>
+            </label>
+          </div>
+
           <button className="panel-primary smart-frame-analyze" type="button" onClick={smartFrame.analyze}>
             {job.running ? <SpinnerGap className="is-spinning" size={18} /> : <Scan size={18} weight="bold" />}
             {job.running
@@ -123,6 +199,50 @@ export function SmartFramePanel({ t, smartFrame }) {
                 <button type="button" className={smartFrame.compareMode === "after" ? "is-active" : ""} onClick={() => smartFrame.setCompareMode("after")}>
                   {t("smartFrameAfter", "构图结果")}
                 </button>
+              </div>
+              {smartFrame.settings.showOverlay !== false ? (
+                <DetectionOverlay t={t} smartFrame={smartFrame} />
+              ) : null}
+              {stats ? (
+                <p className={`smart-frame-detection${stats.detectionFallback ? " is-fallback" : ""}`}>
+                  {stats.personDetection === false
+                    ? t("smartFrameDetectionOff", "Nhận diện nhân vật đang tắt, khung căn theo tâm hình. Bật lại rồi phân tích lại để căn theo mặt/người.")
+                    : stats.detectionFallback
+                      ? t("smartFrameDetectionFallback", "Không nhận diện được nhân vật, đã quay về căn khung theo tâm hình. Dùng thanh chỉnh tay bên dưới nếu cần lệch khung.")
+                      : stats.faceCount
+                        ? `${t("smartFrameDetectionFace", "Đã nhận diện khuôn mặt")}: ${stats.faceCount} · ${t("smartFrameDetectionFaceHint", "khung căn giữ đầu/mặt trong vùng an toàn, ưu tiên chủ thể chính khi nhiều người")}`
+                        : t("smartFrameDetectionSubject", "Đã nhận diện chủ thể chính, chưa thấy khuôn mặt rõ; khung căn theo dáng chủ thể.")}
+                </p>
+              ) : null}
+              <div className="smart-frame-manual">
+                <div className="smart-frame-section-heading">
+                  <strong>{t("smartFrameManualAdjust", "Chỉnh tay vị trí căn")}</strong>
+                  <span>{t("smartFrameManualAdjustHint", "Dùng khi nhận diện lệch")}</span>
+                </div>
+                <label className="smart-frame-padding">
+                  <span><strong>{t("smartFrameManualX", "Lệch ngang")}</strong><em>{Math.round((smartFrame.settings.manualOffsetX || 0) * 100)}%</em></span>
+                  <input
+                    type="range"
+                    min="-0.2"
+                    max="0.2"
+                    step="0.01"
+                    value={smartFrame.settings.manualOffsetX || 0}
+                    disabled={job.running}
+                    onChange={(event) => smartFrame.setSettings({ manualOffsetX: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="smart-frame-padding">
+                  <span><strong>{t("smartFrameManualY", "Lệch dọc")}</strong><em>{Math.round((smartFrame.settings.manualOffsetY || 0) * 100)}%</em></span>
+                  <input
+                    type="range"
+                    min="-0.2"
+                    max="0.2"
+                    step="0.01"
+                    value={smartFrame.settings.manualOffsetY || 0}
+                    disabled={job.running}
+                    onChange={(event) => smartFrame.setSettings({ manualOffsetY: Number(event.target.value) })}
+                  />
+                </label>
               </div>
               {stats ? (
                 <>

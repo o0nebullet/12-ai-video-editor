@@ -96,7 +96,13 @@ export function solveSmartFrameCrop(sourceSize, targetSize, subjectBox, options 
   const guide = getCompositionGuide(subjectBox);
   const subject = guide?.subject.box;
   const largest = getLargestCrop(sourceSize, targetSize);
-  if (!subject) return { x: (1 - largest.width) / 2, y: (1 - largest.height) / 2, ...largest };
+  if (!subject) {
+    return normalizeCrop({
+      x: (1 - largest.width) / 2 + clamp(options.manualOffsetX ?? 0, -0.2, 0.2),
+      y: (1 - largest.height) / 2 + clamp(options.manualOffsetY ?? 0, -0.2, 0.2),
+      ...largest,
+    });
+  }
 
   const padding = clamp(options.padding ?? 0.16, 0.04, 0.4);
   const requestedMaxZoom = Math.max(1, Math.min(2, Number(options.maxZoom) || 1.45));
@@ -132,7 +138,14 @@ export function solveSmartFrameCrop(sourceSize, targetSize, subjectBox, options 
     width,
     height,
   });
-  return keepSubjectInside(crop, guide.subject);
+  const safe = keepSubjectInside(crop, guide.subject);
+  // Manual adjustment is the user's explicit override when detection is
+  // off, so it applies after the safety pass and only clamps to the frame.
+  return normalizeCrop({
+    ...safe,
+    x: safe.x + clamp(options.manualOffsetX ?? 0, -0.2, 0.2),
+    y: safe.y + clamp(options.manualOffsetY ?? 0, -0.2, 0.2),
+  });
 }
 
 function keepSubjectInside(crop, subjectBox, margin = 0.08) {
@@ -240,6 +253,7 @@ export function buildSmartFrameRecord({
   modelRevision = "",
   runtimeBackend = "unknown",
   analysisMs = 0,
+  detection = null,
 }) {
   const motion = SMART_FRAME_MOTIONS[settings.motion] ? settings.motion : "smooth";
   const motionConfig = SMART_FRAME_MOTIONS[motion];
@@ -289,6 +303,10 @@ export function buildSmartFrameRecord({
       motion,
       padding: clamp(settings.padding ?? 0.16, 0.04, 0.4),
       maxZoom: Math.max(1, Math.min(2, Number(settings.maxZoom) || 1.45)),
+      personDetection: settings.personDetection !== false,
+      showOverlay: settings.showOverlay !== false,
+      manualOffsetX: clamp(settings.manualOffsetX ?? 0, -0.2, 0.2),
+      manualOffsetY: clamp(settings.manualOffsetY ?? 0, -0.2, 0.2),
     },
     sourceSize,
     sourceSignature: {
@@ -304,6 +322,7 @@ export function buildSmartFrameRecord({
       modelRevision,
       runtimeBackend,
       analysisMs: Math.max(0, Number(analysisMs) || 0),
+      detection: detection || null,
     },
     stats: {
       sampleCount: prepared.length,
@@ -312,6 +331,10 @@ export function buildSmartFrameRecord({
       lostCount: prepared.filter((sample) => sample.state === "lost").length,
       runtimeBackend: runtimeBackend === "webgpu" ? "webgpu" : runtimeBackend === "wasm" ? "wasm" : "unknown",
       analysisMs: Math.max(0, Number(analysisMs) || 0),
+      faceCount: Math.max(0, Number(detection?.faceCount) || 0),
+      personDetected: Boolean(detection?.personDetected),
+      detectionFallback: String(detection?.fallback || ""),
+      personDetection: detection ? detection.personDetection !== false : settings.personDetection !== false,
     },
     cropKeyframes: compressed.map((frame) => ({
       time: frame.time,
@@ -352,6 +375,10 @@ export function normalizeSmartFrame(value) {
       motion: SMART_FRAME_MOTIONS[value.settings?.motion] ? value.settings.motion : "smooth",
       padding: clamp(value.settings?.padding ?? 0.16, 0.04, 0.4),
       maxZoom: storedVersion < 2 ? 1.45 : Math.max(1, Math.min(2, Number(value.settings?.maxZoom) || 1.45)),
+      personDetection: value.settings?.personDetection !== false,
+      showOverlay: value.settings?.showOverlay !== false,
+      manualOffsetX: clamp(value.settings?.manualOffsetX ?? 0, -0.2, 0.2),
+      manualOffsetY: clamp(value.settings?.manualOffsetY ?? 0, -0.2, 0.2),
     },
     sourceSize: {
       width: Math.max(1, Number(value.sourceSize?.width) || 1),
@@ -368,6 +395,7 @@ export function normalizeSmartFrame(value) {
       modelRevision: String(value.analysisTrack?.modelRevision || value.sourceSignature?.modelRevision || ""),
       runtimeBackend: String(value.analysisTrack?.runtimeBackend || value.stats?.runtimeBackend || "unknown"),
       analysisMs: Math.max(0, Number(value.analysisTrack?.analysisMs) || Number(value.stats?.analysisMs) || 0),
+      detection: value.analysisTrack?.detection || null,
     } : null,
     cropKeyframes,
   };

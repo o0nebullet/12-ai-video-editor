@@ -4,7 +4,15 @@ import { RATIO_OPTIONS } from "../config/editor.js";
 import { analyzeSmartFrameClip } from "../lib/smartFrameAnalysis.js";
 import { buildSmartFrameRecord, normalizeSmartFrame } from "../lib/smartFrame.js";
 
-const DEFAULT_SETTINGS = Object.freeze({ motion: "smooth", padding: 0.16, maxZoom: 1.45 });
+const DEFAULT_SETTINGS = Object.freeze({
+  motion: "smooth",
+  padding: 0.16,
+  maxZoom: 1.45,
+  personDetection: true,
+  showOverlay: true,
+  manualOffsetX: 0,
+  manualOffsetY: 0,
+});
 
 function getRatio(id) {
   return RATIO_OPTIONS.find((option) => option.id === id) || RATIO_OPTIONS[0];
@@ -40,7 +48,7 @@ export function useSmartFrame({
     setBaseline(applied);
     setDraft(applied);
     setAnalysisTrack(applied?.analysisTrack || null);
-    setSettings(applied?.settings || DEFAULT_SETTINGS);
+    setSettings({ ...DEFAULT_SETTINGS, ...(applied?.settings || {}) });
     setTargetRatioId(applied?.targetRatio || ratioId || "16:9");
     setCompareMode(applied ? "after" : "original");
     setJob({ running: false, stage: "idle", progress: 0, phase: "" });
@@ -82,6 +90,7 @@ export function useSmartFrame({
       const track = await analyzeSmartFrameClip({
         segment: selectedSegment,
         signal: controller.signal,
+        personDetection: settings.personDetection !== false,
         onProgress: ({ stage, progress, phase }) => setJob({
           running: true,
           stage,
@@ -138,7 +147,7 @@ export function useSmartFrame({
     abortRef.current = null;
     setAnalysisTrack(baseline?.analysisTrack || null);
     setDraft(baseline);
-    setSettings(baseline?.settings || DEFAULT_SETTINGS);
+    setSettings({ ...DEFAULT_SETTINGS, ...(baseline?.settings || {}) });
     setTargetRatioId(baseline?.targetRatio || startingRatioRef.current || ratioId);
     setRatioId(baseline?.targetRatio || startingRatioRef.current || ratioId);
     setCompareMode(baseline ? "after" : "original");
@@ -172,6 +181,7 @@ export function useSmartFrame({
     compareMode,
     job,
     previewOverride,
+    analysisTrack,
     dirty: Boolean(draft && (!baseline || JSON.stringify(draft) !== JSON.stringify(baseline))),
     analyze,
     apply,
@@ -182,6 +192,6 @@ export function useSmartFrame({
     setSettings: changeSettings,
   }), [
     analyze, apply, baseline, cancel, changeSettings, changeTargetRatio,
-    compareMode, draft, job, previewOverride, remove, selectedSegment, settings, targetRatioId,
+    compareMode, draft, job, previewOverride, analysisTrack, remove, selectedSegment, settings, targetRatioId,
   ]);
 }

@@ -1,6 +1,6 @@
 {
   "name": "web-player",
-  "version": "1.1.0-ad.2",
+  "version": "1.1.0-ad.3",
   "private": true,
   "description": "A local-first browser AI video editor for WebGPU AI music, AI repair, voiceovers, captions, talking avatars, and deterministic export.",
   "license": "MIT",
