@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { encodeAvatarFrames } from "../lib/editorRuntime.js";
 import { createVideoTrackFramesFromBlobs } from "../lib/media.js";
 import { formatTime } from "../lib/timeline.js";
+import { TwoImageFlowPanel } from "./TwoImageFlowPanel.jsx";
 
 const TRACK_COLORS = ["#49f4df", "#8d7bff", "#ffbf5f", "#47a8ff", "#f477ff"];
 
@@ -262,6 +263,7 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
   const [sampleRate, setSampleRate] = useState(6);
   const [density, setDensity] = useState("balanced");
   const [trailLength, setTrailLength] = useState(12);
+  const [labMode, setLabMode] = useState("video");
   const controllerRef = useRef(null);
   const isVideo = segment?.type === "video";
   const phaseLabel = {
@@ -393,8 +395,23 @@ export function OpticalFlowTrackingPanel({ t, segment, localTime = 0, onAssetRea
     controllerRef.current = null;
   };
 
+  const modeToggle = (
+    <div className="optical-flow-segmented two-image-mode-toggle" role="tablist" aria-label={t("effectFlowLabTitle")}>
+      <button type="button" role="tab" aria-selected={labMode === "video"} className={labMode === "video" ? "is-active" : ""} onClick={() => setLabMode("video")}>{t("effectFlowModeVideo")}</button>
+      <button type="button" role="tab" aria-selected={labMode === "two-image"} className={labMode === "two-image" ? "is-active" : ""} onClick={() => setLabMode("two-image")}>{t("effectFlowModeTwoImages")}</button>
+    </div>
+  );
+  if (labMode === "two-image") {
+    return (
+      <div className="optical-flow-inspector">
+        {modeToggle}
+        <TwoImageFlowPanel t={t} segment={segment} onAssetReady={onAssetReady} />
+      </div>
+    );
+  }
   return (
     <div className="optical-flow-inspector">
+      {modeToggle}
       <section className="optical-flow-lab-heading">
         <span><Flask size={18} weight="duotone" /></span>
         <div>
