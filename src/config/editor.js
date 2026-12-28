@@ -233,6 +233,20 @@ export const VOICES = [
     avatarUrl: "/assets/voice-avatars/vi_VN-mms-medium.webp",
     sampleUrl: "",
   })),
+  // OmniVoice (k2-fsa/OmniVoice, ma nguon Apache-2.0, trong so CC-BY-NC
+  // phi thuong mai): nhan ban giong tu ghi am mau 3-10 giay, chay may chu
+  // local cua AD o cong 8001 (goi timeline-omnivoice-local, tach VieNeu).
+  {
+    id: "omnivoice-nhan-ban",
+    name: "OmniVoice nhân bản",
+    language: "Tiếng Việt",
+    detail: "OmniVoice · nhân bản giọng từ ghi âm mẫu · máy chủ local của AD",
+    gender: "Giọng mẫu của AD",
+    engine: "omnivoice",
+    badge: "LOCAL",
+    avatarUrl: "/assets/voice-avatars/vi_VN-mms-medium.webp",
+    sampleUrl: "",
+  },
   {
     id: "ru_RU-mms-medium",
     name: "Irina",

@@ -63,6 +63,15 @@ async function runBaseVoiceSynthesis({ voice, text, speed = 1, onProgress, onSta
         if (Number.isFinite(event?.progress)) onProgress?.(event.progress);
       },
     );
+  } else if (voice.engine === "omnivoice") {
+    onStatus?.("ttsStatusPreparingModel");
+    const { predictOmniVoice } = await import("./omnivoiceLocalRuntime.js");
+    blob = await predictOmniVoice(
+      { text: prepared.text, speed },
+      (event) => {
+        if (Number.isFinite(event?.progress)) onProgress?.(event.progress);
+      },
+    );
   } else if (voice.engine === "mms") {
     onStatus?.("ttsStatusPreparingModel");
     blob = await predictMmsVoice({ text: prepared.text, voiceId: voice.id }, (event) => {

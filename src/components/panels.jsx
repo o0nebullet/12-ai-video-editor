@@ -45,6 +45,13 @@ import { SoundEffectsLibrary } from "./SoundEffectsLibrary.jsx";
 import { AI_MUSIC_PRESETS, buildEnglishMusicPrompt } from "../lib/aiMusicPrompt.js";
 import { checkVieneuServer, getVieneuServer, setVieneuServer } from "../lib/vieneuLocalRuntime.js";
 import {
+  checkOmniVoiceServer,
+  getOmniVoiceReference,
+  getOmniVoiceServer,
+  setOmniVoiceReference,
+  setOmniVoiceServer,
+} from "../lib/omnivoiceLocalRuntime.js";
+import {
   ensureCaptionFontLoaded,
   getCaptionFont,
   getCaptionFontsForLanguage,
@@ -2417,6 +2424,10 @@ export function VoiceSynthesisPanel({
   const voiceLanguages = useMemo(() => [...new Set(VOICES.map((voice) => voice.language))], []);
   const [vieneuServer, setVieneuServerInput] = useState(() => getVieneuServer());
   const [vieneuCheck, setVieneuCheck] = useState("");
+  const [omniServer, setOmniServerInput] = useState(() => getOmniVoiceServer());
+  const [omniCheck, setOmniCheck] = useState("");
+  const [omniRefName, setOmniRefName] = useState(() => getOmniVoiceReference()?.file?.name || "");
+  const [omniRefText, setOmniRefText] = useState(() => getOmniVoiceReference()?.refText || "");
   const voiceSampleRef = useRef(null);
   const previousVoiceSampleIdRef = useRef(selectedVoiceId);
   const cloneSampleUrl = useMemo(
@@ -2605,6 +2616,73 @@ export function VoiceSynthesisPanel({
             Kiểm tra kết nối
           </button>
           {vieneuCheck ? <span role="status">{vieneuCheck}</span> : null}
+        </div>
+      ) : null}
+
+      {selectedVoice.engine === "omnivoice" && !selectedVoiceProfile ? (
+        <div className="voice-sample-preview vieneu-server-box">
+          <div>
+            <strong>OmniVoice nhân bản giọng (máy chủ local)</strong>
+            <span>
+              Chọn đoạn ghi âm giọng mẫu 3-10 giây, cùng ngôn ngữ với chữ cần đọc, rồi nhập đúng chữ trong đoạn mẫu.
+              Ghi âm mẫu chỉ gửi tới máy chủ OmniVoice trên máy AD (chay-server.bat gói timeline-omnivoice-local ở ổ D, cổng 8001), không gửi ra ngoài.
+              Bấm Tạo giọng để đọc bằng giọng mẫu và chèn vào dòng thời gian.
+            </span>
+          </div>
+          <label className="field-label" htmlFor="omnivoice-ref-audio">Ghi âm mẫu 3-10 giây (wav/mp3)</label>
+          <input
+            id="omnivoice-ref-audio"
+            type="file"
+            accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"
+            onChange={(event) => {
+              const file = event.target.files?.[0] || null;
+              setOmniVoiceReference(file, omniRefText);
+              setOmniRefName(file?.name || "");
+              setOmniCheck(file
+                ? `Đã chọn ghi âm mẫu: ${file.name}. Nhập chữ mẫu bên dưới rồi bấm Tạo giọng.`
+                : "");
+            }}
+          />
+          {omniRefName ? <span role="status">Ghi âm mẫu đang dùng: {omniRefName}</span> : null}
+          <label className="field-label" htmlFor="omnivoice-ref-text">Chữ mẫu (nội dung nói trong ghi âm mẫu)</label>
+          <textarea
+            id="omnivoice-ref-text"
+            value={omniRefText}
+            rows={2}
+            placeholder="Ví dụ: Xin chào, đây là giọng mẫu của tôi."
+            onChange={(event) => {
+              setOmniRefText(event.target.value);
+              const current = getOmniVoiceReference();
+              if (current?.file) setOmniVoiceReference(current.file, event.target.value);
+            }}
+          />
+          <label className="field-label" htmlFor="omnivoice-server">Địa chỉ máy chủ OmniVoice</label>
+          <input
+            id="omnivoice-server"
+            type="url"
+            value={omniServer}
+            onChange={(event) => setOmniServerInput(event.target.value)}
+            onBlur={() => setOmniServerInput(setOmniVoiceServer(omniServer))}
+            placeholder="http://localhost:8001"
+          />
+          <button
+            type="button"
+            className="panel-secondary"
+            onClick={async () => {
+              const server = setOmniVoiceServer(omniServer);
+              setOmniServerInput(server);
+              setOmniCheck("Đang kiểm tra kết nối…");
+              try {
+                await checkOmniVoiceServer(server);
+                setOmniCheck("Đã kết nối được máy chủ OmniVoice. Chọn ghi âm mẫu, nhập chữ rồi bấm Tạo giọng.");
+              } catch (error) {
+                setOmniCheck(error instanceof Error ? error.message : "Chưa kết nối được máy chủ OmniVoice.");
+              }
+            }}
+          >
+            Kiểm tra kết nối
+          </button>
+          {omniCheck ? <span role="status">{omniCheck}</span> : null}
         </div>
       ) : null}
 
