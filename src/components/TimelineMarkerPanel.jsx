@@ -7,13 +7,17 @@ import {
   CaretRight,
   Check,
   CrosshairSimple,
+  DownloadSimple,
   Flag,
   MagnifyingGlass,
   NotePencil,
   Plus,
   Trash,
+  UploadSimple,
   X,
 } from "@phosphor-icons/react";
+import { downloadBlob } from "../lib/media.js";
+import { MAX_CHAPTER_FILE_BYTES, parseChapters, serializeVttChapters, serializeYouTubeChapters } from "../lib/subtitles.js";
 import "./TimelineMarkerPanel.css";
 
 const TYPES = [
@@ -71,17 +75,24 @@ export function TimelineMarkerPanel({
   selectedId,
   onSelect,
   onAdd,
+  onImportChapters,
   onUpdate,
   onDelete,
   onClose,
   currentTime = 0,
+  mediaDuration = 0,
   anchorRef,
 }) {
   const panelRef = useRef(null);
   const searchRef = useRef(null);
   const timeRef = useRef(null);
   const endTimeRef = useRef(null);
+  const importButtonRef = useRef(null);
+  const exportButtonRef = useRef(null);
+  const importFileRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const chapterDialogRef = useRef(null);
+  const lastChapterDialogRef = useRef(null);
   const id = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -90,12 +101,25 @@ export function TimelineMarkerPanel({
   const selectedSnapshot = selected ? JSON.stringify(makeDraft(selected)) : null;
   const [draft, setDraft] = useState(() => makeDraft(selected));
   const [error, setError] = useState(null);
+  // "import" or "export" while one of the chapter dialogs is open.
+  const [chapterDialog, setChapterDialog] = useState(null);
+  const [chapterImport, setChapterImport] = useState({ text: "", error: null });
   onCloseRef.current = onClose;
+  chapterDialogRef.current = chapterDialog;
 
   useEffect(() => {
     setDraft(selectedSnapshot ? JSON.parse(selectedSnapshot) : null);
     setError(null);
   }, [selectedSnapshot]);
+
+  // The header buttons are inert while a dialog is open, so focus can only
+  // return to the button that opened it after the dialog has closed.
+  useEffect(() => {
+    if (chapterDialog) lastChapterDialogRef.current = chapterDialog;
+    else if (lastChapterDialogRef.current) {
+      (lastChapterDialogRef.current === "import" ? importButtonRef : exportButtonRef).current?.focus({ preventScroll: true });
+    }
+  }, [chapterDialog]);
 
   useEffect(() => {
     const anchor = anchorRef?.current;
@@ -120,7 +144,8 @@ export function TimelineMarkerPanel({
       if (event.key !== "Escape" && !toggleShortcut) return;
       event.preventDefault();
       event.stopPropagation();
-      onCloseRef.current?.();
+      if (event.key === "Escape" && chapterDialogRef.current) setChapterDialog(null);
+      else onCloseRef.current?.();
     };
     updatePosition();
     searchRef.current?.focus({ preventScroll: true });
@@ -188,6 +213,49 @@ export function TimelineMarkerPanel({
     onAdd?.(type);
   };
   const select = (marker) => onSelect?.(marker);
+  const chapterFiles = useMemo(() => {
+    if (chapterDialog !== "export") return null;
+    const options = { fallbackTitle: t("markersTypeChapter") };
+    return {
+      youtube: serializeYouTubeChapters(markers, mediaDuration, options),
+      vtt: serializeVttChapters(markers, mediaDuration, options),
+    };
+  }, [chapterDialog, markers, mediaDuration, t]);
+  const closeChapterDialog = () => setChapterDialog(null);
+  const downloadChapters = (format) => {
+    downloadBlob(
+      format === "vtt"
+        ? new Blob([chapterFiles.vtt], { type: "text/vtt;charset=utf-8" })
+        : new Blob([chapterFiles.youtube], { type: "text/plain;charset=utf-8" }),
+      format === "vtt" ? "chapters.vtt" : "youtube-chapters.txt",
+    );
+    closeChapterDialog();
+  };
+  const hasChapters = markers.some((marker) => marker.type === "chapter");
+  const importedChapters = useMemo(
+    () => (chapterDialog === "import" ? parseChapters(chapterImport.text) : []),
+    [chapterDialog, chapterImport.text],
+  );
+  const openChapterImport = () => {
+    setChapterImport({ text: "", error: null });
+    setChapterDialog("import");
+  };
+  const readChapterFile = async (file) => {
+    if (!file) return;
+    if (file.size > MAX_CHAPTER_FILE_BYTES) {
+      setChapterImport((current) => ({ ...current, error: "markersImportChaptersTooLarge" }));
+      return;
+    }
+    try {
+      setChapterImport({ text: await file.text(), error: null });
+    } catch {
+      setChapterImport((current) => ({ ...current, error: "markersImportChaptersReadFailed" }));
+    }
+  };
+  const applyChapterImport = (replace) => {
+    onImportChapters?.(importedChapters, replace);
+    closeChapterDialog();
+  };
 
   if (typeof document === "undefined") return null;
 
@@ -205,20 +273,22 @@ export function TimelineMarkerPanel({
       onDoubleClick={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
     >
-      <header className="timeline-marker-panel-header">
+      <header className="timeline-marker-panel-header" inert={chapterDialog ? true : undefined}>
         <div className="timeline-marker-panel-heading">
           <Flag size={20} weight="duotone" aria-hidden="true" />
           <h2 id={`${id}-heading`}>{t("markersTitle")}</h2>
           <span className="timeline-marker-panel-count">{markers.length}</span>
         </div>
         <div className="timeline-marker-panel-navigation">
+          <button ref={importButtonRef} className="timeline-marker-panel-icon-button" type="button" aria-label={t("markersImportChapters")} title={t("markersImportChapters")} aria-haspopup="dialog" aria-expanded={chapterDialog === "import"} onClick={openChapterImport}><UploadSimple size={16} /></button>
+          <button ref={exportButtonRef} className="timeline-marker-panel-icon-button" type="button" aria-label={t("markersExportChapters")} title={t("markersExportChapters")} aria-haspopup="dialog" aria-expanded={chapterDialog === "export"} onClick={() => setChapterDialog("export")}><DownloadSimple size={16} /></button>
           <button className="timeline-marker-panel-icon-button" type="button" aria-label={t("markersPrevious")} title={t("markersPrevious")} disabled={!previousMarker} onClick={() => select(previousMarker)}><CaretLeft size={16} /></button>
           <button className="timeline-marker-panel-icon-button" type="button" aria-label={t("markersNext")} title={t("markersNext")} disabled={!nextMarker} onClick={() => select(nextMarker)}><CaretRight size={16} /></button>
           <button className="timeline-marker-panel-icon-button timeline-marker-panel-close" type="button" aria-label={t("markersClose")} onClick={onClose}><X size={18} /></button>
         </div>
       </header>
 
-      <div className="timeline-marker-panel-add" role="group" aria-label={t("markersAdd")}>
+      <div className="timeline-marker-panel-add" role="group" aria-label={t("markersAdd")} inert={chapterDialog ? true : undefined}>
         {TYPES.map(({ value, key }) => (
           <button type="button" key={value} aria-label={`${t("markersAdd")} · ${t(key)}`} title={`${t("markersAdd")} · ${t(key)}`} onClick={() => add(value)}>
             <Plus size={14} aria-hidden="true" /><span>{t(key)}</span>
@@ -226,7 +296,7 @@ export function TimelineMarkerPanel({
         ))}
       </div>
 
-      <div className={`timeline-marker-panel-body${!markers.length ? " is-empty" : ""}`}>
+      <div className={`timeline-marker-panel-body${!markers.length ? " is-empty" : ""}`} inert={chapterDialog ? true : undefined}>
         <div className="timeline-marker-panel-list-column">
           <div className="timeline-marker-panel-list-tools">
             <label className="timeline-marker-panel-search">
@@ -340,6 +410,73 @@ export function TimelineMarkerPanel({
           <div className="timeline-marker-panel-empty timeline-marker-panel-unselected"><NotePencil size={30} weight="duotone" aria-hidden="true" /><p>{t("markersSelectHint")}</p></div>
         )}
       </div>
+
+      {chapterFiles ? (
+        <div className="timeline-marker-panel-export-backdrop">
+          <section className="timeline-marker-panel-export" role="dialog" aria-modal="true" aria-labelledby={`${id}-export-heading`} aria-describedby={`${id}-export-description`}>
+            <h3 id={`${id}-export-heading`}>{t("markersExportChapters")}</h3>
+            {chapterFiles.vtt ? (
+              <div id={`${id}-export-description`}>
+                <p>{t("markersExportChaptersDescription")}</p>
+                <p className="timeline-marker-panel-export-hint">{t("markersExportChaptersYouTubeHint")}</p>
+              </div>
+            ) : <p id={`${id}-export-description`}>{t("markersExportChaptersEmpty")}</p>}
+            <div className="timeline-marker-panel-export-actions">
+              <button type="button" autoFocus={!chapterFiles.vtt} onClick={closeChapterDialog}>{t("markersCancel")}</button>
+              {chapterFiles.vtt ? <>
+                <button type="button" onClick={() => downloadChapters("vtt")}>WebVTT</button>
+                <button className="timeline-marker-panel-export-primary" type="button" autoFocus onClick={() => downloadChapters("youtube")}>YouTube</button>
+              </> : null}
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      {chapterDialog === "import" ? (
+        <div className="timeline-marker-panel-export-backdrop">
+          <section className="timeline-marker-panel-export" role="dialog" aria-modal="true" aria-labelledby={`${id}-import-heading`} aria-describedby={`${id}-import-description`}>
+            <h3 id={`${id}-import-heading`}>{t("markersImportChapters")}</h3>
+            <p id={`${id}-import-description`}>{t("markersImportChaptersDescription")}</p>
+            <textarea
+              className="timeline-marker-panel-import-text"
+              rows={6}
+              autoFocus
+              spellCheck={false}
+              value={chapterImport.text}
+              placeholder={t("markersImportChaptersPlaceholder")}
+              aria-label={t("markersImportChaptersText")}
+              onChange={(event) => setChapterImport({ text: event.target.value, error: null })}
+            />
+            <div className="timeline-marker-panel-import-file">
+              <button type="button" onClick={() => importFileRef.current?.click()}><UploadSimple size={14} aria-hidden="true" />{t("markersImportChaptersFile")}</button>
+              <input
+                ref={importFileRef}
+                className="sr-only"
+                type="file"
+                tabIndex={-1}
+                accept=".vtt,.srt,.txt,text/vtt,text/plain,application/x-subrip"
+                onChange={(event) => {
+                  void readChapterFile(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              {chapterImport.error ? (
+                <span className="timeline-marker-panel-error" role="alert">{t(chapterImport.error)}</span>
+              ) : (
+                <span role="status">{chapterImport.text.trim()
+                  ? (importedChapters.length ? t("markersImportChaptersFound").replace("{count}", importedChapters.length) : t("markersImportChaptersNone"))
+                  : ""}</span>
+              )}
+            </div>
+            {hasChapters ? <p className="timeline-marker-panel-export-hint">{t("markersImportChaptersReplaceHint")}</p> : null}
+            <div className="timeline-marker-panel-export-actions">
+              <button type="button" onClick={closeChapterDialog}>{t("markersCancel")}</button>
+              {hasChapters ? <button type="button" disabled={!importedChapters.length} onClick={() => applyChapterImport(true)}>{t("markersImportChaptersReplace")}</button> : null}
+              <button className="timeline-marker-panel-export-primary" type="button" disabled={!importedChapters.length} onClick={() => applyChapterImport(false)}>{t("markersImportChaptersAdd")}</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </section>,
     document.body,
   );

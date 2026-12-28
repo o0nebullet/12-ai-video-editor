@@ -17,11 +17,11 @@ Users are solely responsible for any legal liability arising from violations of 
 
 ## Project updates
 
+- **2026-11-13** — Video imports extract timeline thumbnails in batches. Preview updates follow playhead dragging more closely, with the same frame timing. The playhead does less work while dragging, especially in projects with many clips.
+- **2026-11-10** — Memory Vortex Beats adds editable sound effects at key beats in the editor and in WebMCP template appends. The editor shows an alignment guide for grouped timeline drags and preserves clip spacing when snapping.
 - **2026-11-09** — WebMCP can review and append 3D Perspective Beats with 20 material slots and Memory Vortex Beats with 48. The Skill documents the overlay keyframes, the opening assembled from 48 photo or video frames and which tracks to verify.
 - **2026-11-08** — The Skill covers reviewed WebMCP appends for the six beat templates, including custom Spinning Cards faces. Agents can inspect timeline effects and set mask junctions with the shared command engine.
 - **2026-11-02** — Agents can use shared split-screen and reference-frame synchronization commands through CLI, STDIO MCP and browser preview/apply, with explicit source evidence, crop/keyframe reviews and rendering limits.
-- **2026-10-13** — Agent relighting and depth-video conversion now reuse the production browser pipeline through WebMCP prepare/start/inspect/cancel. Lighting parameters use shared reviewed, undoable commands; generated depth videos stay in My assets until a separate reviewed insertion. The editing Skill documents the complete workflow and local CLI limits.
-- **2026-10-12** — Long-video playback pauses background filmstrip refinement and draws the exact playhead thumbnail without JPEG encoding. Resume prioritizes the latest seek; AAC export preparation copies audio packets without re-encoding or copying the full video into WASM. Visual effects and export settings are preserved. Export now prefers supported hardware encoders and feeds eligible unscaled video frames directly to the compositor, preserving the existing raster path for transforms and effects. Audio encoding and next-frame composition now overlap video submission with a bounded queue. Scrubbing separates decoder/playhead updates from editor reconciliation, preserves marker snapping and commits the exact release position.
 
 Timeline Studio is a local-first browser video editor plus an Agent Skill for creating editable, multi-track `.timeline` projects. It combines visual assembly, timed captions, multilingual AI voiceover, overlays, audio tools, and deterministic browser rendering without turning the project into an opaque one-off script.
 
@@ -91,3 +91,13 @@ npm run dev
 - [Comparison with FFmpeg, CapCut, and Remotion](docs/comparison.md)
 
 The exact execution boundary is documented in [current capabilities](references/current-capabilities.md); the transport-neutral schema lives in the [command contract](references/command-contract.md).
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=MartinDelophy/ai-video-editor">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>
