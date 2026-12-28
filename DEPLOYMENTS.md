@@ -19,7 +19,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | Netlify | Đối chứng (bản cũ) | https://papaya-axolotl-9490bc.netlify.app/ | `1.0.9-ad.1` | `2ee6e97` | 2026-11-17 14:51 | Live — ad.1 đã deploy (deploy `6afc077b6cd51d765178826b`, build từ commit production Vercel `2ee6e97`, kiểm version.json live đúng ad.1/2ee6e97) |
 | Cloudflare Pages | **Chính** | [CHƯA CÓ] | — | — | — | Chưa deploy — kẹt 1 file `ffmpeg-core` 31 MB > giới hạn 25 MiB/file; đường vòng: file này lên R2 public, code đã hỗ trợ `VITE_FFMPEG_WASM_URL` / `VITE_FFMPEG_CORE_URL`, lúc deploy thật cần kiểm header CORP/CORS trên R2 |
-| Vercel Hobby | Dự phòng 1 | https://ai-video-editor-olive.vercel.app/ | `1.0.9-ad.1` | `f398429` | 2026-11-07 13:43 | Live — Ready, Production Branch `ad-merge-2026-11-07`, GitHub integration chỉ cho repo này |
+| Vercel Hobby | Dự phòng 1 | https://ai-video-editor-olive.vercel.app/ | `1.1.0-ad.1` | `d486cc1` | 2026-12-28 10:48 | Live — sync upstream MartinDelophy/main `9a67412` (v1.1.0+, 46 commit) qua PR #3 + #4, Production Branch `ad-merge-2026-11-07`, kiểm version.json live đúng 1.1.0-ad.1/d486cc1; backup `backup/ad-merge-pre-sync-2026-12-28` tại `2ee6e97` |
 | GitHub Pages | Dự phòng 2 | [CHƯA CÓ] | — | — | — | Chưa deploy — workflow `.github/workflows/pages.yml` đã có; cần bật Pages source = GitHub Actions trong Settings repo; COOP/COEP không do server cấp mà do `model-cache-sw.js` tự chèn (không thêm service worker thứ 2, vì sẽ cướp quyền điều khiển khỏi model-cache SW và làm hỏng `waitForHostMediaController`) |
 
 ## Việc AD cần làm (để MiA deploy được)
