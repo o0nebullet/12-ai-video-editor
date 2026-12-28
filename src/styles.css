@@ -7165,7 +7165,9 @@ button:disabled {
   min-height: 54px;
 }
 
-.vieneu-server-box input[type="url"] {
+.vieneu-server-box input[type="url"],
+.vieneu-server-box textarea,
+.vieneu-server-box input[type="file"] {
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
