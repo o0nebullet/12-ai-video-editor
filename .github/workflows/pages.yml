@@ -1,0 +1,46 @@
+name: Deploy GitHub Pages
+
+# Hang du phong 2. Chi chay khi co lenh tay (workflow_dispatch) hoac push
+# len nhanh ad-merge-2026-11-07. Khong tu deploy khi sua code linh tinh.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ad-merge-2026-11-07]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Project Pages chay duoi /12-ai-video-editor/, khong phai root.
+          VITE_BASE: /12-ai-video-editor/
+      - name: SPA fallback cho GitHub Pages
+        run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

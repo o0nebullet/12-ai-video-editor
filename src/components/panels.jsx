@@ -43,6 +43,7 @@ import { APP_LANGUAGES } from "../i18n.js";
 import { getSoundEffectsCopy } from "../i18nSoundEffects.js";
 import { SoundEffectsLibrary } from "./SoundEffectsLibrary.jsx";
 import { AI_MUSIC_PRESETS, buildEnglishMusicPrompt } from "../lib/aiMusicPrompt.js";
+import { checkVieneuServer, getVieneuServer, setVieneuServer } from "../lib/vieneuLocalRuntime.js";
 import {
   ensureCaptionFontLoaded,
   getCaptionFont,
@@ -2414,6 +2415,8 @@ export function VoiceSynthesisPanel({
   t,
 }) {
   const voiceLanguages = useMemo(() => [...new Set(VOICES.map((voice) => voice.language))], []);
+  const [vieneuServer, setVieneuServerInput] = useState(() => getVieneuServer());
+  const [vieneuCheck, setVieneuCheck] = useState("");
   const voiceSampleRef = useRef(null);
   const previousVoiceSampleIdRef = useRef(selectedVoiceId);
   const cloneSampleUrl = useMemo(
@@ -2569,12 +2572,49 @@ export function VoiceSynthesisPanel({
         />
       </div>
 
+      {selectedVoice.engine === "vieneu" && !selectedVoiceProfile ? (
+        <div className="voice-sample-preview vieneu-server-box">
+          <div>
+            <strong>Máy chủ VieNeu local</strong>
+            <span>Giọng VieNeu chạy trên máy AD. Mở chay-server.bat ở ổ D trước, rồi bấm Tạo giọng; audio tự chèn vào dòng thời gian.</span>
+          </div>
+          <label className="field-label" htmlFor="vieneu-server">Địa chỉ máy chủ</label>
+          <input
+            id="vieneu-server"
+            type="url"
+            value={vieneuServer}
+            onChange={(event) => setVieneuServerInput(event.target.value)}
+            onBlur={() => setVieneuServerInput(setVieneuServer(vieneuServer))}
+            placeholder="http://localhost:8000"
+          />
+          <button
+            type="button"
+            className="panel-secondary"
+            onClick={async () => {
+              const server = setVieneuServer(vieneuServer);
+              setVieneuServerInput(server);
+              setVieneuCheck("Đang kiểm tra kết nối…");
+              try {
+                await checkVieneuServer(server);
+                setVieneuCheck("Đã kết nối được máy chủ VieNeu. Bấm Tạo giọng để đọc và chèn vào dòng thời gian.");
+              } catch (error) {
+                setVieneuCheck(error instanceof Error ? error.message : "Chưa kết nối được máy chủ VieNeu.");
+              }
+            }}
+          >
+            Kiểm tra kết nối
+          </button>
+          {vieneuCheck ? <span role="status">{vieneuCheck}</span> : null}
+        </div>
+      ) : null}
+
       <div className="slider-field">
         <div>
           <label htmlFor="speed">{t("speed")}</label>
           <span>{speed.toFixed(2)} x</span>
         </div>
-        <input id="speed" type="range" min="0.7" max="1.3" step="0.05" value={selectedVoice.engine === "hojo" ? 1 : speed} disabled={selectedVoice.engine === "hojo"} onChange={(event) => setSpeed(Number(event.target.value))} />
+        <input id="speed" type="range" min="0.7" max="1.3" step="0.05" value={["hojo", "vieneu"].includes(selectedVoice.engine) ? 1 : speed} disabled={["hojo", "vieneu"].includes(selectedVoice.engine)} onChange={(event) => setSpeed(Number(event.target.value))} />
+        {selectedVoice.engine === "vieneu" ? <small className="voice-gain-hint">VieNeu v3 chưa hỗ trợ chỉnh tốc độ, giọng đọc theo nhịp tự nhiên.</small> : null}
       </div>
 
       <div className="slider-field">

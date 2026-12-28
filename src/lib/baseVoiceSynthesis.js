@@ -54,6 +54,15 @@ async function runBaseVoiceSynthesis({ voice, text, speed = 1, onProgress, onSta
       if (event?.backend) onStatus?.(event.backend === "wasm" ? "ttsStatusGeneratingWasm" : "ttsStatusGeneratingWebGpu");
       if (Number.isFinite(event?.progress)) onProgress?.(event.progress);
     });
+  } else if (voice.engine === "vieneu") {
+    onStatus?.("ttsStatusPreparingModel");
+    const { predictVieneuVoice } = await import("./vieneuLocalRuntime.js");
+    blob = await predictVieneuVoice(
+      { text: prepared.text, voiceName: voice.voiceName || voice.name },
+      (event) => {
+        if (Number.isFinite(event?.progress)) onProgress?.(event.progress);
+      },
+    );
   } else if (voice.engine === "mms") {
     onStatus?.("ttsStatusPreparingModel");
     blob = await predictMmsVoice({ text: prepared.text, voiceId: voice.id }, (event) => {

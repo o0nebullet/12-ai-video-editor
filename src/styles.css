@@ -7151,6 +7151,17 @@ button:disabled {
   min-height: 54px;
 }
 
+.vieneu-server-box input[type="url"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid rgba(136, 184, 255, 0.28);
+  border-radius: 6px;
+  background: rgba(10, 18, 26, 0.65);
+  color: #e6f0f6;
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
   .voice-sample-preview audio {
     height: 56px;
