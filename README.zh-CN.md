@@ -1,10 +1,10 @@
 # Timeline Studio — 浏览器 AI 视频编辑器
 
-[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md)
+[English](README.md) | **中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt-BR.md) | [ไทย](README.th.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
 
-[![在线体验](https://img.shields.io/badge/在线体验-Timeline_Studio-35ead9?style=flat-square)](https://papaya-axolotl-9490bc.netlify.app/)
-[![GitHub Release](https://img.shields.io/github/v/release/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/o0nebullet/ai-video-editor/releases)
-[![MIT License](https://img.shields.io/github/license/o0nebullet/ai-video-editor?style=flat-square)](LICENSE)
+[![在线体验](https://img.shields.io/badge/在线体验-Timeline_Studio-35ead9?style=flat-square)](https://video-editor.ai-creator.top/)
+[![GitHub Release](https://img.shields.io/github/v/release/MartinDelophy/ai-video-editor?style=flat-square)](https://github.com/MartinDelophy/ai-video-editor/releases)
+[![MIT License](https://img.shields.io/github/license/MartinDelophy/ai-video-editor?style=flat-square)](LICENSE)
 [![skills.sh](https://skills.sh/b/MartinDelophy/ai-video-editor)](https://skills.sh/MartinDelophy/ai-video-editor)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md) [![LINUX DO](https://shorturl.at/ggSqS)](https://linux.do)
 
@@ -34,17 +34,12 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 ## 项目动态
 
+- **2026-11-13** — 导入视频时批量提取时间线缩略图。拖动播放头时预览更新更及时，帧时间点保持不变。 拖动播放头时减少重复计算，片段较多的工程响应更快。
+- **2026-11-10** — 媒体素材库新增 120 个音效，可搜索、试听并添加到时间轴。音效和背景音乐共用一条曲线，竖拖中段调音量，横拖两端圆点调淡入淡出。「回忆漩涡卡点」在关键节拍加入音效。 多选片段整体拖动时显示对齐辅助线，吸附后保留组内间距。
 - **2026-11-09** — 新增两个可编辑卡点模板。「3D 透视卡点」包含四组收放横幅和 16 张可单独替换的画中画卡片。「回忆漩涡卡点」用 48 个素材位的照片或视频帧拼成玻璃隧道，再逐段卡点切换。 桌面端色轮新增 RGB 示波器，可检查调色后的 SDR 通道电平。4K 离线导出按需加载当前画面素材，大体积 MP4 和 MOV 在编码过程中写入容器，减轻内存压力。
 - **2026-11-08** — 在「替换片段」弹窗中，拖动两端手柄可分别调整起点和终点，拖动中间选区可整体平移，取用时长和倍速保持不变。关闭图标在桌面和手机上均居中。 右侧属性跟随时间轴或播放器中选中的片段，画中画设置会填满可用空间并支持滚动。 选中画面或画中画片段时，预览会高亮对应图层，时间轴在关键帧的位置显示菱形。特效轨道名限制在左栏内，拖动播放头时降低特效预览开销。 新增「扑克牌旋转卡点」方屏模板，包含霓虹四花色开场、10 个可替换的卡点片段和随 BPM 调整的配乐。画面和画中画片段上的菱形可横向拖动，调整关键帧时间。 扑克牌旋转卡点支持为四个花色设置照片或视频。新增七分屏卡点、幻觉胶片卡点、水波纹蒙版卡点、错位蒙版卡点四个可换素材的模板。 WebMCP 支持审阅并追加卡点模板、读取时间轴特效和设置蒙版转场，Timeline Studio Skill 已同步操作流程。
 - **2026-11-07** — 在「特效」后新增「模板」工作区。三分屏卡点可换入自己的图片、视频和可选配乐，调整 BPM 后生成可编辑的时间轴。优化网点和多画面叠加的预览性能。 模板配置移到右侧，内置配乐随 BPM 卡点。主画面和画中画可右键选择「替换片段」，取用新素材指定的时间段并保留原有时间轴位置和时长。 预览会提前解码下一镜和即将入场的画中画，减少接缝处的停顿。 替换片段弹窗显示素材缩略图与文件名，超过四项可拖动自定义横向滚动条，取用区间会实时计算所需倍速。
-- **2026-11-07** — 新增可编辑的三分屏卡点模板和四种可叠加特效：底色闪拍、卡点推拉、网点线描、形状闪光。节奏可跟随固定 BPM 或时间轴标记，闪光可选圆形、星形或横线。
-- **2026-11-07** — 新增独立「特效」工作区，内置 8 个可叠加的画面特效，以及跟随人脸的晶体猫耳和小恶魔。特效可拖到专用轨道、裁剪并设置关键帧；拖动位置对齐弧线可微调佩戴，延长时保留原有追踪。卡片尺寸与「效果」一致，支持悬停预览，预览和导出共用特效数据。 新增「猫脸」：立体猫鼻、细胡须与柔和腮红，复用人脸光流追踪，可与猫耳叠加。 原「效果」入口与面板统一改为「画面处理」，与「特效」明确区分，覆盖全部 13 种界面语言。 编辑器首屏 JS 分包，导出、分析、语音和插件运行时按需加载。
-- **2026-11-06** — Windows 桌面时间线新增细横向滑轨，可直接拖动查看前后片段。
-- **2026-11-06** — 支持按住 Shift 多选画面片段，显示编号选中标记；右键“导出所选片段”按时间线顺序分别输出带序号的文件，沿用现有导出设置、合成画面和音频时间。
-- **2026-11-06** — 新增主画面及画中画片段右键菜单和手机操作栏的“导出片段”：按片段时间范围导出当前合成画面，复用原片、变速映射、字幕及音频导出流程，支持全部 13 种界面语言。
-- **2026-11-04** — 效果中新增“线稿图”，支持细节、线条粗细、黑白反转与实时预览。图片生成 PNG，视频按当前裁剪和变速映射生成 24 fps WebM 并保留源音频，保存到我的素材后可手动插入；覆盖 13 种语言及手机端。 修复主画面为空、仅有画中画片段时无法播放的问题。
-- **2026-11-03** — 新增桌面端“文件、编辑、片段、视图、帮助”菜单，接入现有剪辑、预览、代理与帮助操作，支持键盘导航及全部 13 种界面语言；手机和平板保留紧凑菜单布局。 修复媒体准备期间的撤销重做、速度曲线切分的源时间保持及分离音频的播放同步。 菜单在展开挂载后再接收键盘焦点，避免打开后焦点丢失。 代理操作统一收进“视图”菜单，显示实际播放来源并提供独立缓存管理；各菜单使用不同功能图标，手机端采用紧凑入口与底部面板，覆盖全部 13 种语言。
-在公开 [Roadmap](ROADMAP.md) 查看计划与 TODO，在 [Releases](https://github.com/o0nebullet/ai-video-editor/releases) 查看已发布功能，在 [Issues](https://github.com/o0nebullet/ai-video-editor/issues) 跟踪具体任务和缺陷。
+在公开 [Roadmap](ROADMAP.md) 查看计划与 TODO，在 [Releases](https://github.com/MartinDelophy/ai-video-editor/releases) 查看已发布功能，在 [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) 跟踪具体任务和缺陷。
 
 ## 它能制作什么？
 
@@ -59,9 +54,15 @@ Anna 版将 AI 辅助剪辑与工程续作接入同一体验：
 
 Timeline Studio 是一个本地优先、直接运行在浏览器中的 AI 视频编辑器。它把接近剪映/CapCut 的多轨时间线，与 WebGPU AI 音乐和修复、多语言配音、自动字幕、数字人和确定性离线导出结合在一起。
 
-[打开在线编辑器](https://papaya-axolotl-9490bc.netlify.app/) · [观看演示](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
+[打开在线编辑器](https://video-editor.ai-creator.top/) · [观看演示](https://www.youtube.com/watch?v=chdRPG2ndMs) · [Hugging Face Space](https://huggingface.co/spaces/haixin/timeline-studio)
 
 ## 视频演示
+
+### Codex 操作三分屏卡点模板
+
+Codex 通过 WebMCP 提交剪辑方案。审阅并应用后，可以手动微调画中画关键帧，再从编辑器导出成片。这段 37 秒演示使用 Timeline Studio 本地生成的「若溪」旁白。
+
+https://github.com/user-attachments/assets/b290de2c-4ca8-46c2-b099-cb9d7f231fcb
 
 ### 自动剪辑
 
@@ -155,14 +156,14 @@ gh skill preview MartinDelophy/ai-video-editor edit-timeline-studio
 - **下一步：** 扩展无头渲染与浏览器导出的能力一致性，增加可审阅的 WebMCP 编辑命令，并让可复用工程模板更易分享。
 - **未来：** 增加协作审阅流程、插件扩展能力，以及更多经过本地验证的 AI 模型。
 
-路线图优先级会在 [GitHub Discussions](https://github.com/o0nebullet/ai-video-editor/discussions) 中共同讨论。欢迎提交功能建议和真实工作流反馈。
+路线图优先级会在 [GitHub Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions) 中共同讨论。欢迎提交功能建议和真实工作流反馈。
 
 ## 期待你的参与
 
 我们正在寻找对浏览器媒体、WebCodecs、WebGPU/ONNX、时间线交互、本地化或文档感兴趣的贡献者。
 
-- 体验[在线编辑器](https://papaya-axolotl-9490bc.netlify.app/)，并在 [Issues](https://github.com/o0nebullet/ai-video-editor/issues) 中提交可复现的问题。
-- 加入 [Discussions](https://github.com/o0nebullet/ai-video-editor/discussions)，提出功能建议、分享作品或帮助确定路线图优先级。
+- 体验[在线编辑器](https://video-editor.ai-creator.top/)，并在 [Issues](https://github.com/MartinDelophy/ai-video-editor/issues) 中提交可复现的问题。
+- 加入 [Discussions](https://github.com/MartinDelophy/ai-video-editor/discussions)，提出功能建议、分享作品或帮助确定路线图优先级。
 - 尤其欢迎聚焦的小型修复、翻译、文档和示例项目贡献。
 
 ## 快速启动
@@ -170,7 +171,7 @@ gh skill preview MartinDelophy/ai-video-editor edit-timeline-studio
 建议使用 Node.js 20+ 和现代 Chromium 浏览器；运行大型 AI 模型时推荐 WebGPU。
 
 ```bash
-git clone https://github.com/o0nebullet/ai-video-editor.git
+git clone https://github.com/MartinDelophy/ai-video-editor.git
 cd ai-video-editor
 npm install
 npm run dev
@@ -201,7 +202,7 @@ npx netlify-cli deploy --prod --dir=dist
 
 ## 支持与反馈
 
-如果这个项目对你有帮助，欢迎点亮 ⭐ Star；遇到问题请[提交 Issue](https://github.com/o0nebullet/ai-video-editor/issues)。
+如果这个项目对你有帮助，欢迎点亮 ⭐ Star；遇到问题请[提交 Issue](https://github.com/MartinDelophy/ai-video-editor/issues)。
 
 欢迎加入我们的 [Discord 社区](https://discord.gg/uq2uvUTBr)，提问、分享反馈，并与其他用户和贡献者交流。
 
@@ -210,3 +211,13 @@ npx netlify-cli deploy --prod --dir=dist
 Timeline Studio 的原创源代码采用 [MIT License](LICENSE)。
 
 本仓库的 MIT License **不自动适用于**第三方模型、模型权重、数据集、字体、图库媒体或其他随仓库提供及运行时远程下载的资源。无论这些资源存放在哪里，也无论项目通过下载脚本、缓存、镜像或集成方式使用它们，均应继续遵守各自的上游许可证和使用条款。重新分发或商业使用前，请查阅 [MODEL_LICENSES.md](MODEL_LICENSES.md)。
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=MartinDelophy/ai-video-editor">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=MartinDelophy/ai-video-editor&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>
